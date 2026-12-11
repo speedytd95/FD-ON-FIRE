@@ -1,0 +1,479 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#151a20">
+
+<title>FD ON FIRE</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+
+  margin: 0;
+
+  font-family: Arial, sans-serif;
+
+  background: #151a20;
+
+  color: white;
+
+}
+
+header {
+
+  background: #202832;
+
+  padding: 22px 18px;
+
+  border-bottom: 3px solid #d94a36;
+
+}
+
+header h1 {
+
+  margin: 0;
+
+  font-size: 27px;
+
+  letter-spacing: 1px;
+
+}
+
+header p {
+
+  margin: 7px 0 0;
+
+  color: #aeb8c3;
+
+  font-size: 12px;
+
+}
+
+main {
+
+  max-width: 850px;
+
+  margin: auto;
+
+  padding: 20px 16px 40px;
+
+}
+
+.welcome {
+
+  margin-bottom: 22px;
+
+}
+
+.welcome h2 {
+
+  margin-bottom: 5px;
+
+}
+
+.welcome p {
+
+  color: #aeb8c3;
+
+}
+
+.grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(2, 1fr);
+
+  gap: 13px;
+
+}
+
+.tile {
+
+  background: #27313d;
+
+  border: 1px solid #3b4653;
+
+  border-radius: 13px;
+
+  min-height: 125px;
+
+  padding: 19px 14px;
+
+  color: white;
+
+  text-align: left;
+
+  font-size: 17px;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+}
+
+.tile span {
+
+  display: block;
+
+  font-size: 29px;
+
+  margin-bottom: 13px;
+
+}
+
+.tile:active {
+
+  background: #394655;
+
+}
+
+.tile small {
+
+  display: block;
+
+  font-weight: normal;
+
+  color: #bdc7d2;
+
+  margin-top: 7px;
+
+  font-size: 12px;
+
+}
+
+.section {
+
+  display: none;
+
+  background: #27313d;
+
+  border-radius: 13px;
+
+  padding: 20px;
+
+  margin-top: 20px;
+
+}
+
+.section.active {
+
+  display: block;
+
+}
+
+.section button, .back {
+
+  padding: 12px 16px;
+
+  background: #d94a36;
+
+  color: white;
+
+  border: 0;
+
+  border-radius: 8px;
+
+  font-size: 15px;
+
+  margin: 8px 5px 8px 0;
+
+}
+
+input, select {
+
+  display: block;
+
+  width: 100%;
+
+  padding: 13px;
+
+  margin: 12px 0;
+
+  border-radius: 7px;
+
+  border: 1px solid #647181;
+
+  background: #151a20;
+
+  color: white;
+
+  font-size: 16px;
+
+}
+
+footer {
+
+  text-align: center;
+
+  color: #84909c;
+
+  padding: 25px;
+
+  font-size: 12px;
+
+}
+
+@media(max-width: 360px) {
+
+  .grid { grid-template-columns: 1fr; }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <h1>🔥 FD ON FIRE</h1>
+
+  <p>FIRE DEPARTMENT MANAGEMENT SYSTEM</p>
+
+</header>
+
+<main>
+
+<div class="welcome">
+
+  <h2>Department Dashboard</h2>
+
+  <p>Welcome to FD ON FIRE.</p>
+
+</div>
+
+<div class="grid" id="menu">
+
+<button class="tile" onclick="showSection('fire')">
+
+  <span>🚒</span>
+
+  FIRE RUNS
+
+  <small>Incident tracking</small>
+
+</button>
+
+<button class="tile" onclick="showSection('responding')">
+
+  <span>👨‍🚒</span>
+
+  WHO IS RESPONDING?
+
+  <small>View responding members</small>
+
+</button>
+
+<button class="tile" onclick="showSection('ems')">
+
+  <span>🩺</span>
+
+  EMS SELECT
+
+  <small>Medical equipment and supplies</small>
+
+</button>
+
+<button class="tile" onclick="showSection('apparatus')">
+
+  <span>🚒</span>
+
+  APPARATUS
+
+  <small>Department vehicles</small>
+
+</button>
+
+<button class="tile" onclick="showSection('members')">
+
+  <span>👥</span>
+
+  MEMBERS
+
+  <small>Firefighter management</small>
+
+</button>
+
+<button class="tile" onclick="showSection('reports')">
+
+  <span>📊</span>
+
+  REPORTS
+
+  <small>Department statistics</small>
+
+</button>
+
+<button class="tile" onclick="showSection('chief')">
+
+  <span>🔒</span>
+
+  CHIEF'S SECTION
+
+  <small>Restricted administration</small>
+
+</button>
+
+</div>
+
+<div class="section" id="fire">
+
+  <h2>🚒 Fire Runs</h2>
+
+  <p>Incident tracking and call records.</p>
+
+  <button onclick="showSection('newrun')">Create New Run</button>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+<div class="section" id="newrun">
+
+  <h2>Create New Run</h2>
+
+  <input placeholder="Incident number">
+
+  <select>
+
+    <option>Choose incident type</option>
+
+    <option>Fire</option>
+
+    <option>Medical</option>
+
+    <option>Motor Vehicle Accident</option>
+
+    <option>Rescue</option>
+
+    <option>Other</option>
+
+  </select>
+
+  <input placeholder="Incident address">
+
+  <button onclick="alert('Database connection will be added next.')">Save Run</button>
+
+  <button class="back" onclick="showSection('fire')">Back</button>
+
+</div>
+
+<div class="section" id="responding">
+
+  <h2>👨‍🚒 Who Is Responding?</h2>
+
+  <p>Member response tracking will appear here.</p>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+<div class="section" id="ems">
+
+  <h2>🩺 EMS Select</h2>
+
+  <p>Medical equipment and supply tracking.</p>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+<div class="section" id="apparatus">
+
+  <h2>🚒 Apparatus</h2>
+
+  <p>Department vehicle management.</p>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+<div class="section" id="members">
+
+  <h2>👥 Members</h2>
+
+  <p>Firefighter accounts and department roster.</p>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+<div class="section" id="reports">
+
+  <h2>📊 Reports</h2>
+
+  <p>Department reports and statistics.</p>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+<div class="section" id="chief">
+
+  <h2>🔒 Chief's Section</h2>
+
+  <p>Restricted department administration.</p>
+
+  <p>Access controls will be connected to secure authentication.</p>
+
+  <button class="back" onclick="goHome()">Back to Menu</button>
+
+</div>
+
+</main>
+
+<footer>
+
+  FD ON FIRE · Fire Department Management
+
+</footer>
+
+<script>
+
+function showSection(id) {
+
+  document.getElementById('menu').style.display = 'none';
+
+  document.querySelectorAll('.section').forEach(section => {
+
+    section.classList.remove('active');
+
+  });
+
+  document.getElementById(id).classList.add('active');
+
+  window.scrollTo(0, 0);
+
+}
+
+function goHome() {
+
+  document.querySelectorAll('.section').forEach(section => {
+
+    section.classList.remove('active');
+
+  });
+
+  document.getElementById('menu').style.display = 'grid';
+
+  window.scrollTo(0, 0);
+
+}
+
+</script>
+
+</body>
+
+</html>
