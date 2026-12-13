@@ -2,6 +2,7 @@
 
 
 
+
 <!DOCTYPE html>
 
 <html lang="en">
@@ -44,9 +45,13 @@ button{padding:13px 17px;background:#d94a36;color:white;border:0;border-radius:8
 
 .tile{width:100%;text-align:left;background:#27313d;border:1px solid #465363;padding:19px;margin:6px 0}
 
-#dashboard,#app{display:none}
+#dashboard{display:none}
 
 #message{padding:12px;color:#ffd1c9;white-space:pre-wrap}
+
+#result{display:none;background:#172c24;border:1px solid #39845c;border-radius:10px;padding:16px;margin-top:15px;overflow-wrap:anywhere}
+
+#chiefCode{font-size:19px;font-weight:bold;letter-spacing:1px;color:#a8f0bf}
 
 small{color:#bdc7d2}
 
@@ -100,19 +105,61 @@ footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
 
 </div>
 
-<button class="tile">🚒 FIRE RUNS <small>Incident tracking</small></button>
+<div class="panel">
 
-<button class="tile">👨‍🚒 WHO IS RESPONDING? <small>Member response tracking</small></button>
+<h2>🏢 Department Registration</h2>
 
-<button class="tile">🩺 EMS SELECT <small>Medical equipment and supplies</small></button>
+<p>Create a department and generate a one-time Chief Code for its officially designated Fire Chief.</p>
 
-<button class="tile">🚒 APPARATUS <small>Department vehicles</small></button>
+<input id="departmentName" type="text" placeholder="Enter department name">
 
-<button class="tile">👥 MEMBERS <small>Firefighter management</small></button>
+<button onclick="createDepartment()">Create Department</button>
 
-<button class="tile">📊 REPORTS <small>Department statistics</small></button>
+<div id="result">
 
-<button class="tile">🔒 CHIEF'S SECTION <small>Restricted administration</small></button>
+<p>Department created successfully!</p>
+
+<p id="createdDepartment"></p>
+
+<p>Your one-time Chief Code:</p>
+
+<div id="chiefCode"></div>
+
+<button onclick="copyChiefCode()">Copy Chief Code</button>
+
+<p><small>Give this code only to the officially designated Fire Chief. It expires after 30 days and can only be used once.</small></p>
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>🔑 Redeem Chief Code</h2>
+
+<p>Were you given the Chief Code for your department? Enter it here to claim the first Chief position.</p>
+
+<input id="redeemCode" type="text" placeholder="Enter Chief Code">
+
+<button onclick="redeemChiefCode()">Redeem Code</button>
+
+<div id="chiefMessage"></div>
+
+</div>
+
+<button class="tile">🚒 FIRE RUNS<br><small>Incident tracking</small></button>
+
+<button class="tile">👨‍🚒 WHO IS RESPONDING?<br><small>Member response tracking</small></button>
+
+<button class="tile">🩺 EMS SELECT<br><small>Medical equipment and supplies</small></button>
+
+<button class="tile">🚒 APPARATUS<br><small>Department vehicles</small></button>
+
+<button class="tile">👥 MEMBERS<br><small>Firefighter management</small></button>
+
+<button class="tile">📊 REPORTS<br><small>Department statistics</small></button>
+
+<button class="tile">🔒 CHIEF'S SECTION<br><small>Restricted administration</small></button>
 
 </div>
 
@@ -124,7 +171,7 @@ footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
 
 const SUPABASE_URL = "https://pbhmvnqllaxowbodybkd.supabase.co";
 
-const SUPABASE_KEY = "sb_publishable_7QPtyUC6fTqZE6ua2eMAiA_QuZQKvvF";
+const SUPABASE_KEY = "sb_publishable_7QPtyUC6fTqZE6ua2eMAi_QuZQKvvF";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
@@ -204,6 +251,68 @@ async function signOut(){
 
 }
 
+async function createDepartment(){
+
+ const name=document.getElementById("departmentName").value.trim();
+
+ const result=document.getElementById("result");
+
+ result.style.display="none";
+
+ if(!name){alert("Enter a department name.");return}
+
+ const {data,error}=await db.rpc("create_department_with_chief_code",{_name:name});
+
+ if(error){alert("Department creation failed: "+error.message);return}
+
+ document.getElementById("createdDepartment").textContent="Department: "+data.department_name;
+
+ document.getElementById("chiefCode").textContent=data.chief_code;
+
+ result.style.display="block";
+
+ document.getElementById("departmentName").value="";
+
+}
+
+async function copyChiefCode(){
+
+ const code=document.getElementById("chiefCode").textContent;
+
+ try{
+
+  await navigator.clipboard.writeText(code);
+
+  alert("Chief Code copied.");
+
+ }catch(error){
+
+  alert("Please select and copy the Chief Code manually.");
+
+ }
+
+}
+
+async function redeemChiefCode(){
+
+ const code=document.getElementById("redeemCode").value.trim();
+
+ const output=document.getElementById("chiefMessage");
+
+ if(!code){output.textContent="Enter your Chief Code.";return}
+
+ output.textContent="Verifying Chief Code...";
+
+ const {data,error}=await db.rpc("redeem_department_chief_code",{_code:code});
+
+ if(error){output.textContent="Code redemption failed: "+error.message;return}
+
+ output.textContent="Success! You are now Chief of "+data.department_name+".";
+
+ document.getElementById("redeemCode").value="";
+
+}
+
 db.auth.onAuthStateChange((event,session)=>{
 
  if(session?.user)showDashboard(session.user);
@@ -217,3 +326,5 @@ db.auth.onAuthStateChange((event,session)=>{
 </body>
 
 </html>
+
+
