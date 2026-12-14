@@ -2,9 +2,6 @@
 
 
 
-
-
-
 <!DOCTYPE html>
 
 <html lang="en">
@@ -47,9 +44,9 @@ button{padding:13px 17px;background:#d94a36;color:white;border:0;border-radius:8
 
 .tile{width:100%;text-align:left;background:#27313d;border:1px solid #465363;padding:19px;margin:6px 0}
 
-#dashboard{display:none}
+#dashboard,#resetPanel{display:none}
 
-#message{padding:12px;color:#ffd1c9;white-space:pre-wrap}
+#message,#chiefMessage,#passwordMessage{padding:12px;color:#ffd1c9;white-space:pre-wrap}
 
 #result{display:none;background:#172c24;border:1px solid #39845c;border-radius:10px;padding:16px;margin-top:15px;overflow-wrap:anywhere}
 
@@ -89,9 +86,27 @@ footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
 
 <button class="secondary" onclick="signUp()">Create Account</button>
 
+<button class="secondary" onclick="forgotPassword()">Forgot Password?</button>
+
 <div id="message"></div>
 
 <small>New accounts may require email confirmation.</small>
+
+</div>
+
+<div id="resetPanel" class="panel">
+
+<h2>Reset Your Password</h2>
+
+<p>Enter your new password below.</p>
+
+<input id="newPassword" type="password" placeholder="New password">
+
+<input id="confirmPassword" type="password" placeholder="Confirm new password">
+
+<button onclick="saveNewPassword()">Save New Password</button>
+
+<div id="resetMessage"></div>
 
 </div>
 
@@ -104,6 +119,20 @@ footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
 <p id="welcome">Welcome!</p>
 
 <button onclick="signOut()">Log Out</button>
+
+</div>
+
+<div class="panel">
+
+<h2>🔐 Change Password</h2>
+
+<input id="changePassword" type="password" placeholder="Enter new password">
+
+<input id="confirmChangePassword" type="password" placeholder="Confirm new password">
+
+<button onclick="changePassword()">Update Password</button>
+
+<div id="passwordMessage"></div>
 
 </div>
 
@@ -187,6 +216,8 @@ function showDashboard(user){
 
  document.getElementById("auth").style.display="none";
 
+ document.getElementById("resetPanel").style.display="none";
+
  document.getElementById("dashboard").style.display="block";
 
  document.getElementById("welcome").textContent="Signed in as "+user.email;
@@ -198,6 +229,8 @@ function showLogin(){
  document.getElementById("auth").style.display="block";
 
  document.getElementById("dashboard").style.display="none";
+
+ document.getElementById("resetPanel").style.display="none";
 
 }
 
@@ -240,6 +273,78 @@ async function signIn(){
  message("");
 
  showDashboard(data.user);
+
+}
+
+async function forgotPassword(){
+
+ const email=document.getElementById("email").value.trim();
+
+ if(!email){message("Enter your email address first.");return}
+
+ message("Sending password reset email...");
+
+ const {error}=await db.auth.resetPasswordForEmail(email,{
+
+  redirectTo:window.location.origin+window.location.pathname
+
+ });
+
+ if(error){message("Password reset failed: "+error.message);return}
+
+ message("Password reset email sent! Check your inbox and follow the link.");
+
+}
+
+async function saveNewPassword(){
+
+ const password=document.getElementById("newPassword").value;
+
+ const confirm=document.getElementById("confirmPassword").value;
+
+ const output=document.getElementById("resetMessage");
+
+ if(password.length<8){output.textContent="Password must be at least 8 characters.";return}
+
+ if(password!==confirm){output.textContent="Passwords do not match.";return}
+
+ output.textContent="Saving your new password...";
+
+ const {error}=await db.auth.updateUser({password});
+
+ if(error){output.textContent="Password update failed: "+error.message;return}
+
+ output.textContent="Password successfully changed. You can now log in with your new password.";
+
+ document.getElementById("newPassword").value="";
+
+ document.getElementById("confirmPassword").value="";
+
+}
+
+async function changePassword(){
+
+ const password=document.getElementById("changePassword").value;
+
+ const confirm=document.getElementById("confirmChangePassword").value;
+
+ const output=document.getElementById("passwordMessage");
+
+ if(password.length<8){output.textContent="Password must be at least 8 characters.";return}
+
+ if(password!==confirm){output.textContent="Passwords do not match.";return}
+
+ output.textContent="Updating password...";
+
+ const {error}=await db.auth.updateUser({password});
+
+ if(error){output.textContent="Update failed: "+error.message;return}
+
+ output.textContent="Your password has been changed successfully.";
+
+ document.getElementById("changePassword").value="";
+
+ document.getElementById("confirmChangePassword").value="";
 
 }
 
@@ -317,9 +422,23 @@ async function redeemChiefCode(){
 
 db.auth.onAuthStateChange((event,session)=>{
 
- if(session?.user)showDashboard(session.user);
+ if(event==="PASSWORD_RECOVERY"){
 
- else showLogin();
+  document.getElementById("auth").style.display="none";
+
+  document.getElementById("dashboard").style.display="none";
+
+  document.getElementById("resetPanel").style.display="block";
+
+ }else if(session?.user){
+
+  showDashboard(session.user);
+
+ }else{
+
+  showLogin();
+
+ }
 
 });
 
@@ -328,3 +447,7 @@ db.auth.onAuthStateChange((event,session)=>{
 </body>
 
 </html>
+
+
+
+
