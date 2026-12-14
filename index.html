@@ -3,6 +3,8 @@
 
 
 
+
+
 <!DOCTYPE html>
 
 <html lang="en">
@@ -171,7 +173,7 @@ footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
 
 const SUPABASE_URL = "https://pbhmvnqllaxowbodybkd.supabase.co";
 
-const SUPABASE_KEY = "sb_publishable_7QPtyUC6fTqZE6ua2eMAi_QuZQKvvF";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiaG12bnFsbGF4b2R5YmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTA4MDUsImV4cCI6MjExMjUyNjgwNX0.t5svyTsNQXXO4kC8ThGSvMh0bqau3ublUhT4jW2RgnA";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
@@ -326,5 +328,3 @@ db.auth.onAuthStateChange((event,session)=>{
 </body>
 
 </html>
-
-
