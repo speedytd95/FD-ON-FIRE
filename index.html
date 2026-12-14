@@ -2,6 +2,7 @@
 
 
 
+
 <!DOCTYPE html>
 
 <html lang="en">
@@ -22,39 +23,37 @@
 
 *{box-sizing:border-box}
 
-body{margin:0;background:#151a20;color:white;font-family:Arial,sans-serif}
+body{margin:0;background:#151a20;color:#f3f5f7;font-family:Arial,sans-serif}
 
-header{background:#202832;padding:22px;border-bottom:3px solid #d94a36}
+header{background:#202832;padding:20px;text-align:center;border-bottom:3px solid #d44732}
 
-header h1{margin:0;font-size:27px}
+h1{margin:0;color:#ff684f;letter-spacing:2px}
 
-header p{color:#aeb8c3;font-size:12px;margin-bottom:0}
+main{max-width:650px;margin:auto;padding:20px}
 
-main{max-width:650px;margin:auto;padding:22px 16px}
+.panel,.tile{background:#222d38;border:1px solid #394653;border-radius:12px;padding:18px;margin:14px 0}
 
-.panel{background:#27313d;border-radius:13px;padding:22px;margin:18px 0}
+input,button{width:100%;padding:14px;margin:7px 0;border-radius:8px;font-size:16px}
 
-h2{margin-top:0}
+input{background:#111820;color:white;border:1px solid #526170}
 
-input{width:100%;padding:14px;margin:9px 0;border-radius:7px;border:1px solid #647181;background:#151a20;color:white;font-size:16px}
+button{border:0;background:#c83e2d;color:white;font-weight:bold}
 
-button{padding:13px 17px;background:#d94a36;color:white;border:0;border-radius:8px;font-size:15px;font-weight:bold;margin:7px 5px 7px 0;cursor:pointer}
+button.secondary{background:#405263}
 
-.secondary{background:#465363}
+button:disabled{opacity:.5}
 
-.tile{width:100%;text-align:left;background:#27313d;border:1px solid #465363;padding:19px;margin:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-#dashboard,#resetPanel{display:none}
+.tile{margin:0;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center;font-weight:bold}
 
-#message,#chiefMessage,#passwordMessage{padding:12px;color:#ffd1c9;white-space:pre-wrap}
+.hidden{display:none}
 
-#result{display:none;background:#172c24;border:1px solid #39845c;border-radius:10px;padding:16px;margin-top:15px;overflow-wrap:anywhere}
+.small{color:#b9c3cc;font-size:13px}
 
-#chiefCode{font-size:19px;font-weight:bold;letter-spacing:1px;color:#a8f0bf}
+.error{color:#ff8c79}
 
-small{color:#bdc7d2}
-
-footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
+.success{color:#8ee0a4}
 
 </style>
 
@@ -64,215 +63,211 @@ footer{text-align:center;color:#84909c;padding:25px;font-size:12px}
 
 <header>
 
-<h1>🔥 FD ON FIRE</h1>
+<h1>FD ON FIRE</h1>
 
-<p>FIRE DEPARTMENT MANAGEMENT SYSTEM</p>
+<p>Fire Department Management System</p>
 
 </header>
 
 <main>
 
-<div id="auth" class="panel">
+<section id="authScreen">
+
+<div class="panel">
 
 <h2>Welcome to FD ON FIRE</h2>
 
-<p>Sign in or create your firefighter account.</p>
+<p class="small">Sign in or create your firefighter account.</p>
 
 <input id="email" type="email" placeholder="Email address" autocomplete="email">
 
 <input id="password" type="password" placeholder="Password" autocomplete="current-password">
 
-<button onclick="signIn()">Log In</button>
+<button onclick="login()">Log In</button>
 
-<button class="secondary" onclick="signUp()">Create Account</button>
+<button class="secondary" onclick="signup()">Create Account</button>
 
 <button class="secondary" onclick="forgotPassword()">Forgot Password?</button>
 
-<div id="message"></div>
-
-<small>New accounts may require email confirmation.</small>
+<p id="authMessage"></p>
 
 </div>
 
-<div id="resetPanel" class="panel">
+</section>
 
-<h2>Reset Your Password</h2>
+<section id="resetScreen" class="hidden">
 
-<p>Enter your new password below.</p>
+<div class="panel">
+
+<h2>Set New Password</h2>
 
 <input id="newPassword" type="password" placeholder="New password">
 
-<input id="confirmPassword" type="password" placeholder="Confirm new password">
+<button onclick="saveNewPassword()">Update Password</button>
 
-<button onclick="saveNewPassword()">Save New Password</button>
-
-<div id="resetMessage"></div>
+<p id="resetMessage"></p>
 
 </div>
 
-<div id="dashboard">
+</section>
+
+<section id="departmentScreen" class="hidden">
 
 <div class="panel">
 
-<h2>Department Dashboard</h2>
+<h2>Department Setup</h2>
 
-<p id="welcome">Welcome!</p>
+<p>Create a department and generate a one-time Chief Code, or enter a code you received.</p>
 
-<button onclick="signOut()">Log Out</button>
-
-</div>
-
-<div class="panel">
-
-<h2>🔐 Change Password</h2>
-
-<input id="changePassword" type="password" placeholder="Enter new password">
-
-<input id="confirmChangePassword" type="password" placeholder="Confirm new password">
-
-<button onclick="changePassword()">Update Password</button>
-
-<div id="passwordMessage"></div>
-
-</div>
-
-<div class="panel">
-
-<h2>🏢 Department Registration</h2>
-
-<p>Create a department and generate a one-time Chief Code for its officially designated Fire Chief.</p>
-
-<input id="departmentName" type="text" placeholder="Enter department name">
+<input id="departmentName" placeholder="Department name">
 
 <button onclick="createDepartment()">Create Department</button>
 
-<div id="result">
+<hr>
 
-<p>Department created successfully!</p>
+<input id="chiefCode" placeholder="Enter Chief Code">
 
-<p id="createdDepartment"></p>
+<button onclick="redeemChiefCode()">Redeem Chief Code</button>
 
-<p>Your one-time Chief Code:</p>
-
-<div id="chiefCode"></div>
-
-<button onclick="copyChiefCode()">Copy Chief Code</button>
-
-<p><small>Give this code only to the officially designated Fire Chief. It expires after 30 days and can only be used once.</small></p>
+<p id="departmentMessage"></p>
 
 </div>
 
-</div>
+</section>
+
+<section id="dashboardScreen" class="hidden">
 
 <div class="panel">
 
-<h2>🔑 Redeem Chief Code</h2>
+<h2 id="welcome">Department Dashboard</h2>
 
-<p>Were you given the Chief Code for your department? Enter it here to claim the first Chief position.</p>
+<p id="userEmail" class="small"></p>
 
-<input id="redeemCode" type="text" placeholder="Enter Chief Code">
+<p id="departmentInfo" class="small"></p>
 
-<button onclick="redeemChiefCode()">Redeem Code</button>
+<div class="grid">
 
-<div id="chiefMessage"></div>
+<div class="tile" onclick="showModule('Fire Runs')">Fire Runs</div>
+
+<div class="tile" onclick="showModule('Who Is Responding')">Who Is Responding</div>
+
+<div class="tile" onclick="showModule('EMS Select')">EMS Select</div>
+
+<div class="tile" onclick="showModule('Apparatus')">Apparatus</div>
+
+<div class="tile" onclick="showModule('Members')">Members</div>
+
+<div class="tile" onclick="showModule('Reports')">Reports</div>
+
+<div class="tile" onclick="showModule('Chief’s Section')">Chief’s Section</div>
+
+</div>
+
+<button class="secondary" onclick="changePassword()">Change Password</button>
+
+<button onclick="logout()">Log Out</button>
 
 </div>
 
-<button class="tile">🚒 FIRE RUNS<br><small>Incident tracking</small></button>
+</section>
 
-<button class="tile">👨‍🚒 WHO IS RESPONDING?<br><small>Member response tracking</small></button>
+<section id="moduleScreen" class="hidden">
 
-<button class="tile">🩺 EMS SELECT<br><small>Medical equipment and supplies</small></button>
+<div class="panel">
 
-<button class="tile">🚒 APPARATUS<br><small>Department vehicles</small></button>
+<h2 id="moduleTitle"></h2>
 
-<button class="tile">👥 MEMBERS<br><small>Firefighter management</small></button>
+<p>This section is not connected to its database functions yet.</p>
 
-<button class="tile">📊 REPORTS<br><small>Department statistics</small></button>
+<p class="small">Your department data and permissions must be connected and tested before this module can be used.</p>
 
-<button class="tile">🔒 CHIEF'S SECTION<br><small>Restricted administration</small></button>
+<button class="secondary" onclick="backDashboard()">Back to Dashboard</button>
 
 </div>
+
+</section>
 
 </main>
-
-<footer>FD ON FIRE · Fire Department Management</footer>
 
 <script>
 
 const SUPABASE_URL = "https://pbhmvnqllaxowbodybkd.supabase.co";
 
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiaG12bnFsbGF4b2R5YmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTA4MDUsImV4cCI6MjExMjUyNjgwNX0.t5svyTsNQXXO4kC8ThGSvMh0bqau3ublUhT4jW2RgnA";
+const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_PUBLIC_ANON_KEY_HERE";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function message(text){
+let currentUser = null;
 
- document.getElementById("message").textContent=text;
+let currentDepartment = null;
 
-}
+function message(id,text,type="error"){
 
-function showDashboard(user){
+ const el=document.getElementById(id);
 
- document.getElementById("auth").style.display="none";
+ el.textContent=text;
 
- document.getElementById("resetPanel").style.display="none";
-
- document.getElementById("dashboard").style.display="block";
-
- document.getElementById("welcome").textContent="Signed in as "+user.email;
+ el.className=type;
 
 }
 
-function showLogin(){
+function show(id){
 
- document.getElementById("auth").style.display="block";
+ ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen"]
 
- document.getElementById("dashboard").style.display="none";
+ .forEach(x=>document.getElementById(x).classList.add("hidden"));
 
- document.getElementById("resetPanel").style.display="none";
-
-}
-
-async function signUp(){
-
- const email=document.getElementById("email").value.trim();
-
- const password=document.getElementById("password").value;
-
- if(!email||!password){message("Enter your email and password.");return}
-
- if(password.length<8){message("Password must be at least 8 characters.");return}
-
- message("Creating your account...");
-
- const {data,error}=await db.auth.signUp({email,password});
-
- if(error){message(error.message);return}
-
- if(data.session){showDashboard(data.user);message("")}
-
- else{message("Account created! Check your email for a confirmation link, then return here and log in.")}
+ document.getElementById(id).classList.remove("hidden");
 
 }
 
-async function signIn(){
+function credentials(){
 
- const email=document.getElementById("email").value.trim();
+ return {
 
- const password=document.getElementById("password").value;
+ email:document.getElementById("email").value.trim(),
 
- if(!email||!password){message("Enter your email and password.");return}
+ password:document.getElementById("password").value
 
- message("Signing in...");
+ };
 
- const {data,error}=await db.auth.signInWithPassword({email,password});
+}
 
- if(error){message(error.message);return}
+async function login(){
 
- message("");
+ const c=credentials();
 
- showDashboard(data.user);
+ const {data,error}=await db.auth.signInWithPassword(c);
+
+ if(error)return message("authMessage",error.message);
+
+ currentUser=data.user;
+
+ await startApp();
+
+}
+
+async function signup(){
+
+ const c=credentials();
+
+ if(!c.email||!c.password)return message("authMessage","Enter an email and password.");
+
+ const {data,error}=await db.auth.signUp(c);
+
+ if(error)return message("authMessage",error.message);
+
+ if(data.session){
+
+ currentUser=data.user;
+
+ await startApp();
+
+ }else{
+
+ message("authMessage","Account created. Check your email to confirm your account.","success");
+
+ }
 
 }
 
@@ -280,19 +275,17 @@ async function forgotPassword(){
 
  const email=document.getElementById("email").value.trim();
 
- if(!email){message("Enter your email address first.");return}
-
- message("Sending password reset email...");
+ if(!email)return message("authMessage","Enter your email address first.");
 
  const {error}=await db.auth.resetPasswordForEmail(email,{
 
-  redirectTo:window.location.origin+window.location.pathname
+ redirectTo:location.origin+location.pathname
 
  });
 
- if(error){message("Password reset failed: "+error.message);return}
+ if(error)return message("authMessage",error.message);
 
- message("Password reset email sent! Check your inbox and follow the link.");
+ message("authMessage","Password reset email sent. Check your inbox.","success");
 
 }
 
@@ -300,61 +293,61 @@ async function saveNewPassword(){
 
  const password=document.getElementById("newPassword").value;
 
- const confirm=document.getElementById("confirmPassword").value;
-
- const output=document.getElementById("resetMessage");
-
- if(password.length<8){output.textContent="Password must be at least 8 characters.";return}
-
- if(password!==confirm){output.textContent="Passwords do not match.";return}
-
- output.textContent="Saving your new password...";
+ if(password.length<6)return message("resetMessage","Use at least 6 characters.");
 
  const {error}=await db.auth.updateUser({password});
 
- if(error){output.textContent="Password update failed: "+error.message;return}
+ if(error)return message("resetMessage",error.message);
 
- output.textContent="Password successfully changed. You can now log in with your new password.";
-
- document.getElementById("newPassword").value="";
-
- document.getElementById("confirmPassword").value="";
+ message("resetMessage","Password updated. You can now sign in.","success");
 
 }
 
 async function changePassword(){
 
- const password=document.getElementById("changePassword").value;
+ const password=prompt("Enter your new password (at least 6 characters):");
 
- const confirm=document.getElementById("confirmChangePassword").value;
+ if(!password)return;
 
- const output=document.getElementById("passwordMessage");
-
- if(password.length<8){output.textContent="Password must be at least 8 characters.";return}
-
- if(password!==confirm){output.textContent="Passwords do not match.";return}
-
- output.textContent="Updating password...";
+ if(password.length<6)return alert("Password must be at least 6 characters.");
 
  const {error}=await db.auth.updateUser({password});
 
- if(error){output.textContent="Update failed: "+error.message;return}
-
- output.textContent="Your password has been changed successfully.";
-
- document.getElementById("changePassword").value="";
-
- document.getElementById("confirmChangePassword").value="";
+ alert(error?error.message:"Password updated successfully.");
 
 }
 
-async function signOut(){
+async function startApp(){
 
- await db.auth.signOut();
+ const {data,error}=await db.auth.getUser();
 
- showLogin();
+ if(error||!data.user){show("authScreen");return;}
 
- message("You have signed out.");
+ currentUser=data.user;
+
+ document.getElementById("userEmail").textContent=currentUser.email||"";
+
+ const {data:membership}=await db.from("department_members")
+
+ .select("department_id,role,chief_access,departments(name)")
+
+ .eq("user_id",currentUser.id);
+
+ if(membership&&membership.length){
+
+ currentDepartment=membership[0];
+
+ document.getElementById("welcome").textContent="Welcome to "+(currentDepartment.departments?.name||"your department");
+
+ document.getElementById("departmentInfo").textContent="Role: "+currentDepartment.role;
+
+ show("dashboardScreen");
+
+ }else{
+
+ show("departmentScreen");
+
+ }
 
 }
 
@@ -362,92 +355,78 @@ async function createDepartment(){
 
  const name=document.getElementById("departmentName").value.trim();
 
- const result=document.getElementById("result");
-
- result.style.display="none";
-
- if(!name){alert("Enter a department name.");return}
+ if(!name)return message("departmentMessage","Enter a department name.");
 
  const {data,error}=await db.rpc("create_department_with_chief_code",{_name:name});
 
- if(error){alert("Department creation failed: "+error.message);return}
+ if(error)return message("departmentMessage",error.message);
 
- document.getElementById("createdDepartment").textContent="Department: "+data.department_name;
+ message("departmentMessage",
 
- document.getElementById("chiefCode").textContent=data.chief_code;
+ "Department created: "+data.department_name+
 
- result.style.display="block";
+ "\nGive this one-time Chief Code to your Fire Chief:\n"+data.chief_code+
 
- document.getElementById("departmentName").value="";
+ "\nIt expires in 30 days. Save it now.",
 
-}
-
-async function copyChiefCode(){
-
- const code=document.getElementById("chiefCode").textContent;
-
- try{
-
-  await navigator.clipboard.writeText(code);
-
-  alert("Chief Code copied.");
-
- }catch(error){
-
-  alert("Please select and copy the Chief Code manually.");
-
- }
+ "success");
 
 }
 
 async function redeemChiefCode(){
 
- const code=document.getElementById("redeemCode").value.trim();
+ const code=document.getElementById("chiefCode").value.trim();
 
- const output=document.getElementById("chiefMessage");
-
- if(!code){output.textContent="Enter your Chief Code.";return}
-
- output.textContent="Verifying Chief Code...";
+ if(!code)return message("departmentMessage","Enter the Chief Code.");
 
  const {data,error}=await db.rpc("redeem_department_chief_code",{_code:code});
 
- if(error){output.textContent="Code redemption failed: "+error.message;return}
+ if(error)return message("departmentMessage",error.message);
 
- output.textContent="Success! You are now Chief of "+data.department_name+".";
+ message("departmentMessage","Chief Code accepted. Department: "+data.department_name,"success");
 
- document.getElementById("redeemCode").value="";
+ await startApp();
+
+}
+
+function showModule(name){
+
+ document.getElementById("moduleTitle").textContent=name;
+
+ show("moduleScreen");
+
+}
+
+function backDashboard(){show("dashboardScreen");}
+
+async function logout(){
+
+ await db.auth.signOut();
+
+ currentUser=null;
+
+ currentDepartment=null;
+
+ show("authScreen");
 
 }
 
 db.auth.onAuthStateChange((event,session)=>{
 
- if(event==="PASSWORD_RECOVERY"){
-
-  document.getElementById("auth").style.display="none";
-
-  document.getElementById("dashboard").style.display="none";
-
-  document.getElementById("resetPanel").style.display="block";
-
- }else if(session?.user){
-
-  showDashboard(session.user);
-
- }else{
-
-  showLogin();
-
- }
+ if(event==="PASSWORD_RECOVERY")show("resetScreen");
 
 });
+
+(async()=>{
+
+ const {data}=await db.auth.getSession();
+
+ if(data.session)await startApp();
+
+})();
 
 </script>
 
 </body>
 
 </html>
-
-
-
-
