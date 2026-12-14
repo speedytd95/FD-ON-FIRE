@@ -37,7 +37,7 @@ input,button{width:100%;padding:14px;margin:7px 0;border-radius:8px;font-size:16
 
 input{background:#111820;color:white;border:1px solid #526170}
 
-button{border:0;background:#c83e2d;color:white;font-weight:bold}
+button{border:0;background:#c83e2d;color:white;font-weight:bold;cursor:pointer}
 
 button.secondary{background:#405263}
 
@@ -45,7 +45,7 @@ button:disabled{opacity:.5}
 
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-.tile{margin:0;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.tile{margin:0;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer}
 
 .hidden{display:none}
 
@@ -53,7 +53,7 @@ button:disabled{opacity:.5}
 
 .error{color:#ff8c79}
 
-.success{color:#8ee0a4}
+.success{color:#8ee0a4;white-space:pre-line}
 
 </style>
 
@@ -179,7 +179,7 @@ button:disabled{opacity:.5}
 
 <p>This section is not connected to its database functions yet.</p>
 
-<p class="small">Your department data and permissions must be connected and tested before this module can be used.</p>
+<p class="small">Database functions and department permissions still need to be built and tested before this module is used operationally.</p>
 
 <button class="secondary" onclick="backDashboard()">Back to Dashboard</button>
 
@@ -193,7 +193,7 @@ button:disabled{opacity:.5}
 
 const SUPABASE_URL = "https://pbhmvnqllaxowbodybkd.supabase.co";
 
-const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_PUBLIC_ANON_KEY_HERE";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiaG12bnFsbGF4b3dib2R5YmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTA4MDUsImV4cCI6MjExMjUyNjgwNX0.t5svyTsNQXXO4kC8ThGSvMh0bqau3ublUhT4jW2RgnA";
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -225,9 +225,9 @@ function credentials(){
 
  return {
 
- email:document.getElementById("email").value.trim(),
+  email:document.getElementById("email").value.trim(),
 
- password:document.getElementById("password").value
+  password:document.getElementById("password").value
 
  };
 
@@ -236,6 +236,8 @@ function credentials(){
 async function login(){
 
  const c=credentials();
+
+ if(!c.email||!c.password)return message("authMessage","Enter your email and password.");
 
  const {data,error}=await db.auth.signInWithPassword(c);
 
@@ -253,19 +255,21 @@ async function signup(){
 
  if(!c.email||!c.password)return message("authMessage","Enter an email and password.");
 
+ if(c.password.length<6)return message("authMessage","Password must be at least 6 characters.");
+
  const {data,error}=await db.auth.signUp(c);
 
  if(error)return message("authMessage",error.message);
 
  if(data.session){
 
- currentUser=data.user;
+  currentUser=data.user;
 
- await startApp();
+  await startApp();
 
  }else{
 
- message("authMessage","Account created. Check your email to confirm your account.","success");
+  message("authMessage","Account created. Check your email to confirm your account.","success");
 
  }
 
@@ -279,7 +283,7 @@ async function forgotPassword(){
 
  const {error}=await db.auth.resetPasswordForEmail(email,{
 
- redirectTo:location.origin+location.pathname
+  redirectTo:location.origin+location.pathname
 
  });
 
@@ -299,7 +303,7 @@ async function saveNewPassword(){
 
  if(error)return message("resetMessage",error.message);
 
- message("resetMessage","Password updated. You can now sign in.","success");
+ message("resetMessage","Password updated successfully. You can now sign in.","success");
 
 }
 
@@ -321,31 +325,53 @@ async function startApp(){
 
  const {data,error}=await db.auth.getUser();
 
- if(error||!data.user){show("authScreen");return;}
+ if(error||!data.user){
+
+  show("authScreen");
+
+  return;
+
+ }
 
  currentUser=data.user;
 
  document.getElementById("userEmail").textContent=currentUser.email||"";
 
- const {data:membership}=await db.from("department_members")
+ const {data:membership,error:memberError}=await db
 
- .select("department_id,role,chief_access,departments(name)")
+  .from("department_members")
 
- .eq("user_id",currentUser.id);
+  .select("department_id,role,chief_access,departments(name)")
+
+  .eq("user_id",currentUser.id);
+
+ if(memberError){
+
+  message("authMessage","Could not load department membership: "+memberError.message);
+
+  show("authScreen");
+
+  return;
+
+ }
 
  if(membership&&membership.length){
 
- currentDepartment=membership[0];
+  currentDepartment=membership[0];
 
- document.getElementById("welcome").textContent="Welcome to "+(currentDepartment.departments?.name||"your department");
+  const deptName=currentDepartment.departments?.name||"your department";
 
- document.getElementById("departmentInfo").textContent="Role: "+currentDepartment.role;
+  document.getElementById("welcome").textContent="Welcome to "+deptName;
 
- show("dashboardScreen");
+  document.getElementById("departmentInfo").textContent="Role: "+currentDepartment.role;
+
+  show("dashboardScreen");
 
  }else{
 
- show("departmentScreen");
+  currentDepartment=null;
+
+  show("departmentScreen");
 
  }
 
@@ -357,19 +383,27 @@ async function createDepartment(){
 
  if(!name)return message("departmentMessage","Enter a department name.");
 
- const {data,error}=await db.rpc("create_department_with_chief_code",{_name:name});
+ const {data,error}=await db.rpc("create_department_with_chief_code",{
+
+  _name:name
+
+ });
 
  if(error)return message("departmentMessage",error.message);
 
  message("departmentMessage",
 
- "Department created: "+data.department_name+
+  "Department created: "+data.department_name+
 
- "\nGive this one-time Chief Code to your Fire Chief:\n"+data.chief_code+
+  "\n\nGive this one-time Chief Code to your Fire Chief:\n"+
 
- "\nIt expires in 30 days. Save it now.",
+  data.chief_code+
 
- "success");
+  "\n\nIt expires in 30 days. Save it now.",
+
+  "success"
+
+ );
 
 }
 
@@ -379,7 +413,11 @@ async function redeemChiefCode(){
 
  if(!code)return message("departmentMessage","Enter the Chief Code.");
 
- const {data,error}=await db.rpc("redeem_department_chief_code",{_code:code});
+ const {data,error}=await db.rpc("redeem_department_chief_code",{
+
+  _code:code
+
+ });
 
  if(error)return message("departmentMessage",error.message);
 
@@ -397,7 +435,11 @@ function showModule(name){
 
 }
 
-function backDashboard(){show("dashboardScreen");}
+function backDashboard(){
+
+ show("dashboardScreen");
+
+}
 
 async function logout(){
 
@@ -413,15 +455,37 @@ async function logout(){
 
 db.auth.onAuthStateChange((event,session)=>{
 
- if(event==="PASSWORD_RECOVERY")show("resetScreen");
+ if(event==="PASSWORD_RECOVERY"){
+
+  show("resetScreen");
+
+ }
 
 });
 
 (async()=>{
 
- const {data}=await db.auth.getSession();
+ const {data,error}=await db.auth.getSession();
 
- if(data.session)await startApp();
+ if(error){
+
+  message("authMessage",error.message);
+
+  show("authScreen");
+
+  return;
+
+ }
+
+ if(data.session){
+
+  await startApp();
+
+ }else{
+
+  show("authScreen");
+
+ }
 
 })();
 
