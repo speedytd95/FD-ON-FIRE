@@ -544,14 +544,29 @@ async function signup(){
 async function forgotPassword(){
 
   const email=el("email").value.trim();
+  const button=document.querySelector('button[onclick="forgotPassword()"]');
 
-  if(!email)return msg("authMessage","Enter your email address first.");
+  if(!email){
+    msg("authMessage","Enter your email address above, then tap Forgot Password.");
+    el("email").focus();
+    return;
+  }
 
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(button){button.disabled=true;button.textContent="Sending reset email...";}
 
-  if(error)return msg("authMessage",error.message);
+  try{
+    const {error}=await db.auth.resetPasswordForEmail(email,{
+      redirectTo:location.origin+location.pathname
+    });
 
-  msg("authMessage","Password reset email sent. Check your inbox.","success");
+    if(error)throw error;
+
+    msg("authMessage","Password reset email sent. Check your inbox and spam folder.","success");
+  }catch(error){
+    msg("authMessage",error?.message||"Could not send the reset email. Please try again.");
+  }finally{
+    if(button){button.disabled=false;button.textContent="Forgot Password?";}
+  }
 
 }
 
