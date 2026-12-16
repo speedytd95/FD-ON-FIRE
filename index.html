@@ -308,7 +308,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <div class="quickstats">
 
-      <div class="stat"><b id="statRuns">—</b><span>FIRE RUNS</span></div>
+      <div class="stat"><b id="statRuns">—</b><span>FIRE &amp; EMS RUNS</span></div>
 
       <div class="stat"><b id="statApparatus">—</b><span>APPARATUS</span></div>
 
@@ -322,7 +322,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
   <div class="grid">
 
-    <button class="tile" onclick="showModule('Fire Runs')"><span class="tileicon">✦</span><span><strong>Fire Runs</strong><small>Incidents and run records</small></span></button>
+    <button class="tile" onclick="showModule('Fire & EMS Runs')"><span class="tileicon">✦</span><span><strong>Fire & EMS Runs</strong><small>Incidents and run records</small></span></button>
 
     <button class="tile" onclick="showModule('Who Is Responding')"><span class="tileicon">◉</span><span><strong>Who Is Responding</strong><small>Member response status</small></span></button>
 
@@ -381,7 +381,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="navbtn active" onclick="backDashboard()"><b>⌂</b>Home</button>
 
-    <button class="navbtn" onclick="showModule('Fire Runs')"><b>✦</b>Runs</button>
+    <button class="navbtn" onclick="showModule('Fire & EMS Runs')"><b>✦</b>Runs</button>
 
     <button class="navbtn" onclick="showModule('Apparatus')"><b>▰</b>Fleet</button>
 
@@ -734,7 +734,7 @@ async function showModule(name){
 
   const subtitles={
 
-    "Fire Runs":"Incident records and response documentation",
+    "Fire & EMS Runs":"Incident records and response documentation",
 
     "Who Is Responding":"Member availability and response status",
 
@@ -760,7 +760,7 @@ async function showModule(name){
 
   try{
 
-    if(name==="Fire Runs")await loadRuns();
+    if(name==="Fire & EMS Runs")await loadRuns();
 
     else if(name==="Who Is Responding")await loadResponding();
 
@@ -796,7 +796,7 @@ async function loadRuns(){
 
   let html="";
 
-  if(!data.length)html=noRecords("No fire runs have been entered yet.");
+  if(!data.length)html=noRecords("No fire or EMS runs have been entered yet.");
 
   data.forEach(run=>{
 
@@ -820,19 +820,19 @@ async function loadRuns(){
 
   setModuleContent(
 
-    modulePanel("Create a Fire Run",`
+    modulePanel("Create a Fire or EMS Run",`
 
       ${inputField("runNumber","RUN NUMBER (OPTIONAL)","Example: 2026-001")}
 
-      ${inputField("runType","CALL TYPE","Structure fire, MVC, EMS assist...")}
+      ${inputField("runType","CALL TYPE","Structure fire, EMS call, MVC, rescue...")}
 
       ${inputField("runAddress","LOCATION / ADDRESS","Incident location")}
 
       ${textArea("runNarrative","INITIAL NOTES","Enter incident notes")}
 
-      <button class="btn" onclick="createRun()">Save Fire Run</button>
+      <button class="btn" onclick="createRun()">Save Fire / EMS Run</button>
 
-    `)+modulePanel("Recent Fire Runs",html)
+    `)+modulePanel("Recent Fire & EMS Runs",html)
 
   );
 
@@ -1330,7 +1330,7 @@ async function loadReports(){
 
     <div class="quickstats">
 
-      <div class="stat"><b>${runs.count??0}</b><span>TOTAL RUNS</span></div>
+      <div class="stat"><b>${runs.count??0}</b><span>TOTAL FIRE &amp; EMS RUNS</span></div>
 
       <div class="stat"><b>${openRuns.count??0}</b><span>OPEN RUNS</span></div>
 
