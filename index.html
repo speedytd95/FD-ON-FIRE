@@ -324,7 +324,13 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Fire & EMS Runs')"><span class="tileicon">✦</span><span><strong>Fire & EMS Runs</strong><small>Incidents and run records</small></span></button>
 
-    <button class="tile" onclick="showModule('Who Is Responding')"><span class="tileicon">◉</span><span><strong>Who Is Responding</strong><small>Member response status</small></span></button>
+    <button class="tile" onclick="showModule('Who Is Responding')"><span class="tileicon">◉</span><span><strong>Personnel Availability</strong><small>Who is available to respond</small></span></button>
+
+    <button class="tile" onclick="showModule('Apparatus Checks')"><span class="tileicon">✓</span><span><strong>Apparatus Checks</strong><small>Daily vehicle and equipment inspections</small></span></button>
+
+    <button class="tile" onclick="showModule('Training & Certifications')"><span class="tileicon">✚</span><span><strong>Training & Certifications</strong><small>Training hours and expiration dates</small></span></button>
+
+    <button class="tile" onclick="showModule('Announcements')"><span class="tileicon">▤</span><span><strong>Announcements</strong><small>Department-wide updates from the Chief</small></span></button>
 
     <button class="tile" onclick="showModule('EMS Select')"><span class="tileicon">✚</span><span><strong>EMS Select</strong><small>Medical inventory and use</small></span></button>
 
@@ -738,7 +744,10 @@ async function showModule(name){
 
     "Fire & EMS Runs":"Incident records and response documentation",
 
-    "Who Is Responding":"Member availability and response status",
+    "Who Is Responding":"Personnel availability and response status",
+    "Apparatus Checks":"Daily apparatus and equipment inspections",
+    "Training & Certifications":"Department training records and certification expirations",
+    "Announcements":"Official department announcements",
 
     "EMS Select":"EMS inventory and usage tracking",
 
@@ -767,6 +776,9 @@ async function showModule(name){
     if(name==="Fire & EMS Runs")await loadRuns();
 
     else if(name==="Who Is Responding")await loadResponding();
+    else if(name==="Apparatus Checks")await loadApparatusChecks();
+    else if(name==="Training & Certifications")await loadTrainingRecords();
+    else if(name==="Announcements")await loadAnnouncements();
 
     else if(name==="Apparatus")await loadApparatus();
 
@@ -1360,6 +1372,192 @@ async function loadReports(){
 
   `));
 
+}
+
+
+
+// DAILY APPARATUS CHECKS
+async function loadApparatusChecks(){
+  const [apparatusResult,checksResult]=await Promise.all([
+    db.from("fd_apparatus").select("id,unit_name,apparatus_type,status").eq("department_id",deptId()).order("unit_name"),
+    db.from("fd_apparatus_checks").select("*").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(30)
+  ]);
+  if(apparatusResult.error)throw apparatusResult.error;
+  if(checksResult.error)throw checksResult.error;
+  const apparatus=apparatusResult.data||[];
+  const names={};apparatus.forEach(a=>names[a.id]=a.unit_name);
+  const options=apparatus.map(a=>'<option value="'+escapeHTML(a.id)+'">'+escapeHTML(a.unit_name)+'</option>').join("");
+  let history="";
+  (checksResult.data||[]).forEach(c=>{
+    history+=`<div class="record">
+      <div class="rowline"><h3>${escapeHTML(names[c.apparatus_id]||"Apparatus")}</h3>
+      <span class="pill ${c.overall_status==="passed"?"good":"bad"}">${escapeHTML(c.overall_status.replaceAll("_"," "))}</span></div>
+      <p>Checked: ${escapeHTML(dateText(c.created_at))}</p>
+      <p>Items: ${escapeHTML(Object.entries(c.checklist||{}).map(([k,v])=>k+": "+v).join(" · "))}</p>
+      ${c.notes?'<p>'+escapeHTML(c.notes)+'</p>':""}
+    </div>`;
+  });
+  if(!history)history=noRecords("No apparatus inspections have been recorded yet.");
+  const form=apparatus.length?modulePanel("Complete an Apparatus Check",`
+    ${selectField("checkApparatus","APPARATUS",options)}
+    ${selectField("checkEngine","ENGINE / PUMP",'<option value="good">Good</option><option value="issue">Needs attention</option>')}
+    ${selectField("checkTires","TIRES / BRAKES",'<option value="good">Good</option><option value="issue">Needs attention</option>')}
+    ${selectField("checkLights","LIGHTS / SIREN",'<option value="good">Good</option><option value="issue">Needs attention</option>')}
+    ${selectField("checkRadio","RADIOS / COMMUNICATIONS",'<option value="good">Good</option><option value="issue">Needs attention</option>')}
+    ${selectField("checkEquipment","MEDICAL / RESPONSE EQUIPMENT",'<option value="good">Good</option><option value="issue">Needs attention</option>')}
+    ${selectField("checkOverall","OVERALL STATUS",'<option value="passed">Ready for service</option><option value="needs_attention">Needs attention</option><option value="out_of_service">Out of service</option>')}
+    ${textArea("checkNotes","DEFECTS / NOTES","Describe anything missing, damaged, or needing repair")}
+    <button class="btn" onclick="saveApparatusCheck()">Submit Inspection</button>
+  `):modulePanel("No Apparatus Added",noRecords("A Chief must add an apparatus unit before inspections can be submitted."));
+  setModuleContent(form+modulePanel("Recent Inspection History",history));
+}
+async function saveApparatusCheck(){
+  try{
+    const checklist={
+      "Engine / pump":el("checkEngine").value,
+      "Tires / brakes":el("checkTires").value,
+      "Lights / siren":el("checkLights").value,
+      "Radios / communications":el("checkRadio").value,
+      "Medical / response equipment":el("checkEquipment").value
+    };
+    let overall_status=el("checkOverall").value;
+    if(Object.values(checklist).includes("issue")&&overall_status==="passed")overall_status="needs_attention";
+    const {error}=await db.from("fd_apparatus_checks").insert({
+      department_id:deptId(),apparatus_id:el("checkApparatus").value,
+      checked_by:currentUser.id,overall_status,checklist,
+      notes:el("checkNotes").value.trim()||null
+    });
+    if(error)throw error;
+    msg("moduleMessage","Apparatus inspection saved.","success");
+    await loadApparatusChecks();
+  }catch(error){showError(error);}
+}
+
+// TRAINING AND CERTIFICATIONS
+async function loadTrainingRecords(){
+  const [recordsResult,membersResult]=await Promise.all([
+    db.from("fd_training_records").select("*").eq("department_id",deptId()).order("completed_on",{ascending:false}).limit(150),
+    db.from("department_members").select("user_id,role").eq("department_id",deptId())
+  ]);
+  if(recordsResult.error)throw recordsResult.error;
+  if(membersResult.error)throw membersResult.error;
+  const members=membersResult.data||[];
+  const ids=members.map(m=>m.user_id);
+  let profiles=[];
+  if(ids.length){
+    const p=await db.from("profiles").select("id,full_name").in("id",ids);
+    if(p.error)throw p.error;profiles=p.data||[];
+  }
+  const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Department Member");
+  const all=recordsResult.data||[];
+  const mine=isChief()?all:all.filter(r=>r.user_id===currentUser.id);
+  const hours=mine.reduce((sum,r)=>sum+Number(r.hours||0),0);
+  let html="";
+  mine.forEach(r=>{
+    const expired=r.expires_on&&new Date(r.expires_on+"T23:59:59")<new Date();
+    html+=`<div class="record">
+      <div class="rowline"><h3>${escapeHTML(r.course_name)}</h3>
+      <span class="pill ${expired?"bad":r.expires_on?"good":""}">${expired?"EXPIRED":r.expires_on?"CURRENT":"NO EXPIRATION"}</span></div>
+      <p>${escapeHTML(names[r.user_id]||"Department Member")} · ${escapeHTML(r.hours)} training hours</p>
+      <p>Completed: ${escapeHTML(r.completed_on)} · Expires: ${escapeHTML(r.expires_on||"Not applicable")}</p>
+      ${r.certificate_number?'<p>Certificate: '+escapeHTML(r.certificate_number)+'</p>':""}
+      ${r.notes?'<p>'+escapeHTML(r.notes)+'</p>':""}
+      ${isChief()?'<button class="btn danger" onclick="deleteTrainingRecord(\''+r.id+'\')">Delete Record</button>':""}
+    </div>`;
+  });
+  if(!html)html=noRecords("No training records are listed for this view yet.");
+  const memberOptions=members.map(m=>'<option value="'+escapeHTML(m.user_id)+'">'+escapeHTML(names[m.user_id]||"Department Member")+'</option>').join("");
+  const addForm=modulePanel("Add Training / Certification",`
+    ${isChief()?selectField("trainingMember","MEMBER",memberOptions):'<p class="small">This record will be added to your own training history.</p>'}
+    ${inputField("trainingCourse","COURSE / CERTIFICATION","CPR, EMT, Firefighter I...")}
+    ${inputField("trainingDate","DATE COMPLETED","", "date")}
+    ${inputField("trainingHours","TRAINING HOURS","0","number")}
+    ${inputField("trainingExpiry","EXPIRATION DATE (IF APPLICABLE)","","date")}
+    ${inputField("trainingCert","CERTIFICATE NUMBER (OPTIONAL)","")}
+    ${textArea("trainingNotes","NOTES","")}
+    <button class="btn" onclick="saveTrainingRecord()">Save Training Record</button>
+  `);
+  setModuleContent(modulePanel("Training Summary",`
+    <div class="quickstats"><div class="stat"><b>${mine.length}</b><span>RECORDS</span></div><div class="stat"><b>${hours.toFixed(1)}</b><span>TRAINING HOURS</span></div></div>
+    <p class="small">${isChief()?"Showing department training records.":"Showing your personal training records."}</p>
+  `)+addForm+modulePanel("Training Records",html));
+}
+async function saveTrainingRecord(){
+  try{
+    const course_name=el("trainingCourse").value.trim();
+    if(!course_name)return msg("moduleMessage","Enter the course or certification name.");
+    const hours=Number(el("trainingHours").value||0);
+    if(!Number.isFinite(hours)||hours<0)return msg("moduleMessage","Enter valid training hours.");
+    const user_id=isChief()?el("trainingMember").value:currentUser.id;
+    const {error}=await db.from("fd_training_records").insert({
+      department_id:deptId(),user_id,course_name,
+      completed_on:el("trainingDate").value||new Date().toISOString().slice(0,10),
+      hours,expires_on:el("trainingExpiry").value||null,
+      certificate_number:el("trainingCert").value.trim()||null,
+      notes:el("trainingNotes").value.trim()||null,created_by:currentUser.id
+    });
+    if(error)throw error;
+    msg("moduleMessage","Training record saved.","success");
+    await loadTrainingRecords();
+  }catch(error){showError(error);}
+}
+async function deleteTrainingRecord(id){
+  if(!isChief()||!confirm("Delete this training record?"))return;
+  try{
+    const {error}=await db.from("fd_training_records").delete().eq("id",id).eq("department_id",deptId());
+    if(error)throw error;
+    msg("moduleMessage","Training record deleted.","success");
+    await loadTrainingRecords();
+  }catch(error){showError(error);}
+}
+
+// DEPARTMENT ANNOUNCEMENTS
+async function loadAnnouncements(){
+  const {data,error}=await db.from("fd_announcements").select("*")
+    .eq("department_id",deptId()).order("pinned",{ascending:false}).order("created_at",{ascending:false});
+  if(error)throw error;
+  let html="";
+  (data||[]).forEach(a=>{
+    html+=`<div class="record">
+      <div class="rowline"><h3>${escapeHTML(a.title)}</h3>${a.pinned?'<span class="pill good">PINNED</span>':""}</div>
+      <p>${escapeHTML(a.body)}</p>
+      <p>Posted: ${escapeHTML(dateText(a.created_at))}${a.expires_at?" · Expires: "+escapeHTML(dateText(a.expires_at)):""}</p>
+      ${isChief()?'<button class="btn danger" onclick="deleteAnnouncement(\''+a.id+'\')">Delete Announcement</button>':""}
+    </div>`;
+  });
+  if(!html)html=noRecords("There are no current department announcements.");
+  const form=isChief()?modulePanel("Post an Announcement",`
+    ${inputField("announcementTitle","ANNOUNCEMENT TITLE","Training night, schedule update...")}
+    ${textArea("announcementBody","MESSAGE","Write the department announcement")}
+    ${selectField("announcementPinned","PIN TO TOP",'<option value="false">No</option><option value="true">Yes</option>')}
+    ${inputField("announcementExpiry","OPTIONAL EXPIRATION DATE","","date")}
+    <button class="btn" onclick="saveAnnouncement()">Publish Announcement</button>
+  `):modulePanel("Chief Announcements",noRecords("Only the Chief or authorized Chief-level users can publish announcements."));
+  setModuleContent(form+modulePanel("Department Bulletin Board",html));
+}
+async function saveAnnouncement(){
+  try{
+    const title=el("announcementTitle").value.trim(),body=el("announcementBody").value.trim();
+    if(!title||!body)return msg("moduleMessage","Enter both a title and message.");
+    const date=el("announcementExpiry").value;
+    const expires_at=date?new Date(date+"T23:59:59").toISOString():null;
+    const {error}=await db.from("fd_announcements").insert({
+      department_id:deptId(),title,body,created_by:currentUser.id,
+      pinned:el("announcementPinned").value==="true",expires_at
+    });
+    if(error)throw error;
+    msg("moduleMessage","Announcement published to your department.","success");
+    await loadAnnouncements();
+  }catch(error){showError(error);}
+}
+async function deleteAnnouncement(id){
+  if(!isChief()||!confirm("Delete this department announcement?"))return;
+  try{
+    const {error}=await db.from("fd_announcements").delete().eq("id",id).eq("department_id",deptId());
+    if(error)throw error;
+    msg("moduleMessage","Announcement deleted.","success");
+    await loadAnnouncements();
+  }catch(error){showError(error);}
 }
 
 // CHIEF'S SECTION
