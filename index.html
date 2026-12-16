@@ -708,7 +708,7 @@ async function loadDashboardStats(){
 
   const [runs,apparatus,members]=await Promise.all([
 
-    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+    db.from("fd_department_run_totals").select("total_runs").eq("department_id",deptId()).maybeSingle(),
 
     db.from("fd_apparatus").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
 
@@ -716,7 +716,7 @@ async function loadDashboardStats(){
 
   ]);
 
-  el("statRuns").textContent=runs.error?"—":runs.count??0;
+  el("statRuns").textContent=runs.error?"—":runs.data?.total_runs??0;
 
   el("statApparatus").textContent=apparatus.error?"—":apparatus.count??0;
 
@@ -1318,7 +1318,7 @@ async function loadReports(){
 
   const [runs,openRuns,apparatus,members,ems]=await Promise.all([
 
-    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+    db.from("fd_department_run_totals").select("total_runs").eq("department_id",deptId()).maybeSingle(),
 
     db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
 
@@ -1332,11 +1332,13 @@ async function loadReports(){
 
   [runs,openRuns,apparatus,members,ems].forEach(r=>{if(r.error)throw r.error;});
 
+  const totalRuns=runs.data?.total_runs??0;
+
   setModuleContent(modulePanel("Department Summary",`
 
     <div class="quickstats">
 
-      <div class="stat"><b>${runs.count??0}</b><span>TOTAL FIRE &amp; EMS RUNS</span></div>
+      <div class="stat"><b>${totalRuns}</b><span>TOTAL FIRE &amp; EMS RUNS</span></div>
 
       <div class="stat"><b>${openRuns.count??0}</b><span>OPEN RUNS</span></div>
 
@@ -1350,11 +1352,11 @@ async function loadReports(){
 
       <div class="stat"><b>${ems.count??0}</b><span>EMS ITEMS</span></div>
 
-      <div class="stat"><b>${(runs.count??0)-(openRuns.count??0)}</b><span>CLOSED RUNS</span></div>
+      <div class="stat"><b>${Math.max(0,totalRuns-(openRuns.count??0))}</b><span>CLOSED RUNS</span></div>
 
     </div>
 
-    <p class="small">These figures are based on records currently stored in FD ON FIRE.</p>
+    <p class="small">Run records are automatically deleted after 72 hours. The all-time run count is retained without storing incident details.</p>
 
   `));
 
