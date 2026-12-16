@@ -1559,70 +1559,37 @@ async function deleteAnnouncement(id){
 // CHIEF'S SECTION
 
 async function loadChiefSection(){
-
   if(!isChief()){
-
     setModuleContent(modulePanel("Chief Handover",`
       <p class="small">This is the handover area. Only the one-time code from your current Fire Chief can transfer Chief authority to your account.</p>
       ${inputField("chiefHandoverCode","CHIEF HANDOVER CODE","Enter code")}
       <button class="btn" onclick="redeemChiefHandover()">Accept Chief Position</button>
       <p class="notice">You must already be a member of this department. Once accepted, the former Chief loses Chief access and your account becomes the Fire Chief.</p>
     `));
-
     return;
-
-  }
-
-`
-
-      <div class="notice">This section is restricted to authorized department leadership.</div>
-
-      <p class="small">Your account does not currently have Chief-level access.</p>
-
-    `));
-
-    return;
-
   }
 
   const {data,error}=await db.from("fd_chief_notes").select("*")
-
     .eq("department_id",deptId()).order("created_at",{ascending:false});
-
   if(error)throw error;
 
   let html="";
-
   (data||[]).forEach(note=>{
-
     html+=`<div class="record">
-
       <h3>${escapeHTML(note.title)}</h3>
-
       <p>${escapeHTML(note.note)}</p>
-
       <p>Created: ${escapeHTML(dateText(note.created_at))}</p>
-
       <button class="btn danger" onclick="deleteChiefNote('${note.id}')">Delete Note</button>
-
     </div>`;
-
   });
-
   if(!html)html=noRecords("No Chief notes have been created.");
 
   setModuleContent(
-
     modulePanel("Chief's Private Notes",`
-
       ${inputField("chiefNoteTitle","NOTE TITLE","Department planning")}
-
       ${textArea("chiefNoteText","NOTE CONTENT","Enter private department notes")}
-
       <button class="btn" onclick="addChiefNote()">Save Private Note</button>
-
     `)+modulePanel("Saved Notes",html)+
-
     modulePanel("Transfer Fire Chief",`
       <p class="small">Create a one-time code for an existing department member to accept the Fire Chief position. The code expires after 72 hours.</p>
       <button class="btn" onclick="generateChiefHandoverCode()">Generate Chief Handover Code</button>
@@ -1630,15 +1597,10 @@ async function loadChiefSection(){
       <p class="notice">When the incoming chief redeems the code, your Chief access is removed and their account becomes the Chief. Only share this code with the incoming chief.</p>
     `)+
     modulePanel("Department Permissions",`
-
       <p class="small">Apparatus and EMS inventory management are currently limited to Chief-level access in the database policies.</p>
-
       <p class="small">Member role editing and individual permission controls still need to be built and tested.</p>
-
     `)
-
   );
-
 }
 
 async function generateChiefHandoverCode(){
