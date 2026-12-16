@@ -1,8 +1,5 @@
 
 
-
-
-
 <!DOCTYPE html>
 
 <html lang="en">
@@ -23,605 +20,161 @@
 
 :root {
 
-  --bg:#0d1116;
+  --bg:#0d1116;--panel:#171e26;--panel2:#202a35;
 
-  --panel:#171e26;
+  --line:#303d49;--red:#e3262e;--white:#f5f7fa;
 
-  --panel2:#202a35;
-
-  --line:#303d49;
-
-  --red:#e3262e;
-
-  --white:#f5f7fa;
-
-  --muted:#a8b3bf;
-
-  --green:#45c47a;
+  --muted:#a8b3bf;--green:#45c47a;
 
 }
 
-* { box-sizing:border-box; }
+*{box-sizing:border-box}
 
-body {
+body{
 
-  margin:0;
+  margin:0;background:radial-gradient(ellipse at 50% -20%,#293441,#111820 42%,var(--bg) 78%);
 
-  background:radial-gradient(ellipse at 50% -20%,#293441,#111820 42%,var(--bg) 78%);
-
-  color:var(--white);
-
-  font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
-
-  min-height:100vh;
+  color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100vh
 
 }
 
-button,input { font:inherit; }
+button,input,select,textarea{font:inherit}
 
-button { cursor:pointer; }
+button{cursor:pointer}
 
-.hidden { display:none!important; }
+.hidden{display:none!important}
 
-.topbar {
+.topbar{position:sticky;top:0;z-index:5;background:rgba(12,16,21,.96);border-bottom:1px solid #303a45}
 
-  position:sticky;
+.topinner{max-width:1050px;margin:auto;padding:13px 18px;display:flex;align-items:center;justify-content:space-between}
 
-  top:0;
+.brand{display:flex;align-items:center;gap:10px}
 
-  z-index:5;
+.brandmark{width:42px;height:42px;border:2px solid var(--red);border-radius:12px;display:grid;place-items:center;font-weight:950;font-size:18px}
 
-  background:rgba(12,16,21,.96);
+.brandname{font-weight:950;letter-spacing:1.2px;font-size:20px}
 
-  border-bottom:1px solid #303a45;
+.brandname span{color:var(--red)}
 
-}
+.brandtag{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:4px}
 
-.topinner {
+.topright{font-size:11px;color:var(--muted)}
 
-  max-width:1050px;
+main{max-width:1050px;margin:auto;padding:22px 16px 95px}
 
-  margin:auto;
+.hero{border:1px solid #35414e;border-radius:20px;padding:22px;background:linear-gradient(125deg,#222d39,#0f141a);box-shadow:0 16px 40px #0005}
 
-  padding:13px 18px;
+.eyebrow{color:#ff777d;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
 
-  display:flex;
+h1{font-size:clamp(25px,5vw,38px);margin:9px 0 5px}
 
-  align-items:center;
+h2{font-size:19px}
 
-  justify-content:space-between;
+p{line-height:1.5}
 
-}
+.small{font-size:12px;color:var(--muted)}
 
-.brand {
+.panel{background:linear-gradient(145deg,#1b242e,#131920);border:1px solid var(--line);border-radius:17px;padding:20px;margin:14px 0}
 
-  display:flex;
+.field{margin:13px 0}
 
-  align-items:center;
+label{display:block;font-size:12px;color:#c4ced8;margin-bottom:7px;font-weight:700}
 
-  gap:10px;
+input,select,textarea{
 
-}
+  width:100%;background:#0c1218;border:1px solid #3b4957;color:white;
 
-.brandmark {
-
-  width:42px;
-
-  height:42px;
-
-  border:2px solid var(--red);
-
-  border-radius:12px;
-
-  display:grid;
-
-  place-items:center;
-
-  font-weight:950;
-
-  font-size:18px;
+  border-radius:11px;padding:13px;outline:none
 
 }
 
-.brandname {
+textarea{min-height:95px;resize:vertical}
 
-  font-weight:950;
+input:focus,select:focus,textarea:focus{border-color:#e34a50;box-shadow:0 0 0 3px #e3262e22}
 
-  letter-spacing:1.2px;
+.btn{width:100%;border:1px solid #f14b52;background:linear-gradient(180deg,#ed3038,#b91620);color:white;font-weight:850;padding:13px;border-radius:11px;margin:6px 0}
 
-  font-size:20px;
+.btn.secondary{background:#26323e;border-color:#435363}
 
-}
+.btn.ghost{background:transparent;border-color:#485663}
 
-.brandname span { color:var(--red); }
+.btn.danger{background:#542329;border-color:#a83a43}
 
-.brandtag {
+.btn:disabled{opacity:.5;cursor:not-allowed}
 
-  font-size:9px;
+.authwrap{max-width:480px;margin:7vh auto}
 
-  color:var(--muted);
+.authbrand{text-align:center;margin-bottom:22px}
 
-  letter-spacing:2px;
+.authbrand .brandmark{margin:0 auto 12px;width:58px;height:58px;font-size:22px}
 
-  margin-top:4px;
+.authbrand .brandname{font-size:28px}
 
-}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
 
-.topright {
+.tile{min-height:118px;border:1px solid #394653;border-radius:16px;background:linear-gradient(145deg,#25313e,#151c24);color:white;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:space-between}
 
-  font-size:11px;
+.tile:active{transform:scale(.985)}
 
-  color:var(--muted);
+.tile:hover{border-color:#b83a42}
 
-}
+.tileicon{width:38px;height:38px;border-radius:12px;background:#e3262e1c;border:1px solid #e3262e66;display:grid;place-items:center;color:#ff777d;font-size:20px;font-weight:900}
 
-main {
+.tile strong{font-size:15px;display:block;margin-top:12px}
 
-  max-width:1050px;
+.tile small{color:var(--muted);font-size:11px;margin-top:3px;display:block}
 
-  margin:auto;
+.sectionhead{display:flex;align-items:end;justify-content:space-between;margin:23px 2px 10px}
 
-  padding:22px 16px 95px;
+.sectionhead h2{font-size:17px;margin:0}
 
-}
+.sectionhead span{font-size:11px;color:var(--muted)}
 
-.hero {
+.quickstats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}
 
-  border:1px solid #35414e;
+.stat{background:#0e151c;border:1px solid #303d49;border-radius:13px;padding:12px}
 
-  border-radius:20px;
+.stat b{display:block;font-size:21px}
 
-  padding:22px;
+.stat span{font-size:10px;color:var(--muted)}
 
-  background:linear-gradient(125deg,#222d39,#0f141a);
+.notice{border:1px solid #725c2b;background:#332a17;color:#f2d58f;padding:12px;border-radius:11px;font-size:12px;line-height:1.5;margin:12px 0}
 
-  box-shadow:0 16px 40px #0005;
+.message{white-space:pre-line;font-size:13px;line-height:1.5;margin-top:12px}
 
-}
+.error{color:#ff9297}.success{color:#8ee0a4}
 
-.eyebrow {
+.bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:rgba(12,16,21,.97);border-top:1px solid #303a45;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center}
 
-  color:#ff777d;
+.navinner{width:100%;max-width:650px;display:grid;grid-template-columns:repeat(5,1fr)}
 
-  font-size:10px;
+.navbtn{border:0;background:transparent;color:#9ca8b4;border-radius:10px;padding:5px 2px;font-size:10px}
 
-  font-weight:800;
+.navbtn b{display:block;font-size:19px;margin-bottom:2px}
 
-  letter-spacing:2px;
+.navbtn.active{color:#ff555d;background:#e3262e16}
 
-  text-transform:uppercase;
+.record{background:#0e151c;border:1px solid #303d49;border-radius:13px;padding:14px;margin:10px 0}
 
-}
+.record h3{font-size:15px;margin:0 0 6px}
 
-h1 { font-size:clamp(25px,5vw,38px); margin:9px 0 5px; }
+.record p{font-size:12px;color:var(--muted);margin:5px 0}
 
-h2 { font-size:19px; }
+.record .btn{margin-top:9px}
 
-p { line-height:1.5; }
+.rowline{display:flex;justify-content:space-between;gap:12px;align-items:center}
 
-.small {
+.pill{font-size:10px;border:1px solid #435363;border-radius:30px;padding:5px 9px;color:#c4ced8}
 
-  font-size:12px;
+.pill.good{color:#8ee0a4;border-color:#347b50}
 
-  color:var(--muted);
+.pill.bad{color:#ff9297;border-color:#91414a}
 
-}
+hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
-.panel {
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{min-height:145px;padding:19px}.tile strong{font-size:17px}}
 
-  background:linear-gradient(145deg,#1b242e,#131920);
-
-  border:1px solid var(--line);
-
-  border-radius:17px;
-
-  padding:20px;
-
-  margin:14px 0;
-
-}
-
-.field { margin:13px 0; }
-
-label {
-
-  display:block;
-
-  font-size:12px;
-
-  color:#c4ced8;
-
-  margin-bottom:7px;
-
-  font-weight:700;
-
-}
-
-input {
-
-  width:100%;
-
-  background:#0c1218;
-
-  border:1px solid #3b4957;
-
-  color:white;
-
-  border-radius:11px;
-
-  padding:14px;
-
-  outline:none;
-
-}
-
-input:focus {
-
-  border-color:#e34a50;
-
-  box-shadow:0 0 0 3px #e3262e22;
-
-}
-
-.btn {
-
-  width:100%;
-
-  border:1px solid #f14b52;
-
-  background:linear-gradient(180deg,#ed3038,#b91620);
-
-  color:white;
-
-  font-weight:850;
-
-  padding:14px;
-
-  border-radius:11px;
-
-  margin:7px 0;
-
-}
-
-.btn.secondary {
-
-  background:#26323e;
-
-  border-color:#435363;
-
-}
-
-.btn.ghost {
-
-  background:transparent;
-
-  border-color:#485663;
-
-}
-
-.btn:disabled {
-
-  opacity:.5;
-
-  cursor:not-allowed;
-
-}
-
-.authwrap {
-
-  max-width:480px;
-
-  margin:7vh auto;
-
-}
-
-.authbrand {
-
-  text-align:center;
-
-  margin-bottom:22px;
-
-}
-
-.authbrand .brandmark {
-
-  margin:0 auto 12px;
-
-  width:58px;
-
-  height:58px;
-
-  font-size:22px;
-
-}
-
-.authbrand .brandname { font-size:28px; }
-
-.grid {
-
-  display:grid;
-
-  grid-template-columns:repeat(2,minmax(0,1fr));
-
-  gap:12px;
-
-  margin-top:18px;
-
-}
-
-.tile {
-
-  min-height:118px;
-
-  border:1px solid #394653;
-
-  border-radius:16px;
-
-  background:linear-gradient(145deg,#25313e,#151c24);
-
-  color:white;
-
-  text-align:left;
-
-  padding:16px;
-
-  display:flex;
-
-  flex-direction:column;
-
-  justify-content:space-between;
-
-}
-
-.tile:active { transform:scale(.985); }
-
-.tile:hover { border-color:#b83a42; }
-
-.tileicon {
-
-  width:38px;
-
-  height:38px;
-
-  border-radius:12px;
-
-  background:#e3262e1c;
-
-  border:1px solid #e3262e66;
-
-  display:grid;
-
-  place-items:center;
-
-  color:#ff777d;
-
-  font-size:20px;
-
-  font-weight:900;
-
-}
-
-.tile strong {
-
-  font-size:15px;
-
-  display:block;
-
-  margin-top:12px;
-
-}
-
-.tile small {
-
-  color:var(--muted);
-
-  font-size:11px;
-
-  margin-top:3px;
-
-  display:block;
-
-}
-
-.sectionhead {
-
-  display:flex;
-
-  align-items:end;
-
-  justify-content:space-between;
-
-  margin:23px 2px 10px;
-
-}
-
-.sectionhead h2 { font-size:17px; margin:0; }
-
-.sectionhead span {
-
-  font-size:11px;
-
-  color:var(--muted);
-
-}
-
-.quickstats {
-
-  display:grid;
-
-  grid-template-columns:repeat(3,1fr);
-
-  gap:9px;
-
-  margin-top:15px;
-
-}
-
-.stat {
-
-  background:#0e151c;
-
-  border:1px solid #303d49;
-
-  border-radius:13px;
-
-  padding:12px;
-
-}
-
-.stat b {
-
-  display:block;
-
-  font-size:21px;
-
-}
-
-.stat span {
-
-  font-size:10px;
-
-  color:var(--muted);
-
-}
-
-.notice {
-
-  border:1px solid #725c2b;
-
-  background:#332a17;
-
-  color:#f2d58f;
-
-  padding:12px;
-
-  border-radius:11px;
-
-  font-size:12px;
-
-  line-height:1.5;
-
-  margin:12px 0;
-
-}
-
-.message {
-
-  white-space:pre-line;
-
-  font-size:13px;
-
-  line-height:1.5;
-
-  margin-top:12px;
-
-}
-
-.error { color:#ff9297; }
-
-.success { color:#8ee0a4; }
-
-.bottomnav {
-
-  position:fixed;
-
-  bottom:0;
-
-  left:0;
-
-  right:0;
-
-  z-index:6;
-
-  background:rgba(12,16,21,.97);
-
-  border-top:1px solid #303a45;
-
-  padding:8px 8px calc(8px + env(safe-area-inset-bottom));
-
-  display:flex;
-
-  justify-content:center;
-
-}
-
-.navinner {
-
-  width:100%;
-
-  max-width:650px;
-
-  display:grid;
-
-  grid-template-columns:repeat(5,1fr);
-
-}
-
-.navbtn {
-
-  border:0;
-
-  background:transparent;
-
-  color:#9ca8b4;
-
-  border-radius:10px;
-
-  padding:5px 2px;
-
-  font-size:10px;
-
-}
-
-.navbtn b {
-
-  display:block;
-
-  font-size:19px;
-
-  margin-bottom:2px;
-
-}
-
-.navbtn.active {
-
-  color:#ff555d;
-
-  background:#e3262e16;
-
-}
-
-hr {
-
-  border:0;
-
-  border-top:1px solid #35414c;
-
-  margin:19px 0;
-
-}
-
-@media(min-width:700px) {
-
-  .grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-
-  .tile { min-height:145px; padding:19px; }
-
-  .tile strong { font-size:17px; }
-
-}
-
-@media(max-width:380px) {
-
-  main { padding:15px 12px 88px; }
-
-  .hero { padding:18px; }
-
-  .panel { padding:16px; }
-
-  .tile { min-height:108px; padding:12px; }
-
-}
+@media(max-width:380px){main{padding:15px 12px 88px}.hero{padding:18px}.panel{padding:16px}.tile{min-height:108px;padding:12px}}
 
 </style>
 
@@ -655,8 +208,6 @@ hr {
 
 <main>
 
-<!-- LOGIN -->
-
 <section id="authScreen" class="authwrap">
 
   <div class="authbrand">
@@ -677,21 +228,9 @@ hr {
 
     <p class="small">Sign in or create your firefighter account.</p>
 
-    <div class="field">
+    <div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" placeholder="name@department.com"></div>
 
-      <label for="email">EMAIL ADDRESS</label>
-
-      <input id="email" type="email" placeholder="name@department.com">
-
-    </div>
-
-    <div class="field">
-
-      <label for="password">PASSWORD</label>
-
-      <input id="password" type="password" placeholder="Enter password">
-
-    </div>
+    <div class="field"><label>PASSWORD</label><input id="password" type="password" placeholder="Enter password"></div>
 
     <button class="btn" onclick="login()">Log In</button>
 
@@ -705,23 +244,13 @@ hr {
 
 </section>
 
-<!-- PASSWORD RESET -->
-
 <section id="resetScreen" class="hidden">
 
   <div class="panel">
 
-    <div class="eyebrow">Account security</div>
+    <div class="eyebrow">Account security</div><h2>Set New Password</h2>
 
-    <h2>Set New Password</h2>
-
-    <div class="field">
-
-      <label for="newPassword">NEW PASSWORD</label>
-
-      <input id="newPassword" type="password" placeholder="At least 6 characters">
-
-    </div>
+    <div class="field"><label>NEW PASSWORD</label><input id="newPassword" type="password"></div>
 
     <button class="btn" onclick="saveNewPassword()">Update Password</button>
 
@@ -730,8 +259,6 @@ hr {
   </div>
 
 </section>
-
-<!-- DEPARTMENT SETUP -->
 
 <section id="departmentScreen" class="hidden">
 
@@ -749,15 +276,7 @@ hr {
 
     <h2>Create a Department</h2>
 
-    <p class="small">Create the department record and generate a one-time code for the designated Fire Chief.</p>
-
-    <div class="field">
-
-      <label for="departmentName">DEPARTMENT NAME</label>
-
-      <input id="departmentName" placeholder="Example: Mitchell Fire Department">
-
-    </div>
+    <div class="field"><label>DEPARTMENT NAME</label><input id="departmentName" placeholder="Example: Mitchell Fire Department"></div>
 
     <button class="btn" onclick="createDepartment()">Create Department</button>
 
@@ -765,13 +284,7 @@ hr {
 
     <h2>Redeem Chief Code</h2>
 
-    <div class="field">
-
-      <label for="chiefCode">ONE-TIME CHIEF CODE</label>
-
-      <input id="chiefCode" placeholder="Enter code received">
-
-    </div>
+    <div class="field"><label>ONE-TIME CHIEF CODE</label><input id="chiefCode" placeholder="Enter code received"></div>
 
     <button class="btn secondary" onclick="redeemChiefCode()">Redeem Chief Code</button>
 
@@ -780,8 +293,6 @@ hr {
   </div>
 
 </section>
-
-<!-- DASHBOARD -->
 
 <section id="dashboardScreen" class="hidden">
 
@@ -795,93 +306,39 @@ hr {
 
     <div class="quickstats">
 
-      <div class="stat"><b>—</b><span>FIRE RUNS</span></div>
+      <div class="stat"><b id="statRuns">—</b><span>FIRE RUNS</span></div>
 
-      <div class="stat"><b>—</b><span>APPARATUS</span></div>
+      <div class="stat"><b id="statApparatus">—</b><span>APPARATUS</span></div>
 
-      <div class="stat"><b>—</b><span>MEMBERS</span></div>
+      <div class="stat"><b id="statMembers">—</b><span>MEMBERS</span></div>
 
     </div>
 
   </div>
 
-  <div class="sectionhead">
-
-    <h2>Department Operations</h2>
-
-    <span>SELECT A MODULE</span>
-
-  </div>
+  <div class="sectionhead"><h2>Department Operations</h2><span>SELECT A MODULE</span></div>
 
   <div class="grid">
 
-    <button class="tile" onclick="showModule('Fire Runs')">
+    <button class="tile" onclick="showModule('Fire Runs')"><span class="tileicon">✦</span><span><strong>Fire Runs</strong><small>Incidents and run records</small></span></button>
 
-      <span class="tileicon">✦</span>
+    <button class="tile" onclick="showModule('Who Is Responding')"><span class="tileicon">◉</span><span><strong>Who Is Responding</strong><small>Member response status</small></span></button>
 
-      <span><strong>Fire Runs</strong><small>Incidents and run records</small></span>
+    <button class="tile" onclick="showModule('EMS Select')"><span class="tileicon">✚</span><span><strong>EMS Select</strong><small>Medical inventory and use</small></span></button>
 
-    </button>
+    <button class="tile" onclick="showModule('Apparatus')"><span class="tileicon">▰</span><span><strong>Apparatus</strong><small>Fleet and vehicle records</small></span></button>
 
-    <button class="tile" onclick="showModule('Who Is Responding')">
+    <button class="tile" onclick="showModule('Members')"><span class="tileicon">♙</span><span><strong>Members</strong><small>Department roster</small></span></button>
 
-      <span class="tileicon">◉</span>
+    <button class="tile" onclick="showModule('Reports')"><span class="tileicon">▥</span><span><strong>Reports</strong><small>Activity and data summaries</small></span></button>
 
-      <span><strong>Who Is Responding</strong><small>Member response status</small></span>
-
-    </button>
-
-    <button class="tile" onclick="showModule('EMS Select')">
-
-      <span class="tileicon">✚</span>
-
-      <span><strong>EMS Select</strong><small>Medical inventory and use</small></span>
-
-    </button>
-
-    <button class="tile" onclick="showModule('Apparatus')">
-
-      <span class="tileicon">▰</span>
-
-      <span><strong>Apparatus</strong><small>Fleet and vehicle records</small></span>
-
-    </button>
-
-    <button class="tile" onclick="showModule('Members')">
-
-      <span class="tileicon">♙</span>
-
-      <span><strong>Members</strong><small>Department roster</small></span>
-
-    </button>
-
-    <button class="tile" onclick="showModule('Reports')">
-
-      <span class="tileicon">▥</span>
-
-      <span><strong>Reports</strong><small>Activity and data summaries</small></span>
-
-    </button>
-
-    <button class="tile" onclick="showModule('Chief’s Section')">
-
-      <span class="tileicon">★</span>
-
-      <span><strong>Chief’s Section</strong><small>Restricted department controls</small></span>
-
-    </button>
+    <button class="tile" onclick="showModule('Chief’s Section')"><span class="tileicon">★</span><span><strong>Chief’s Section</strong><small>Restricted department controls</small></span></button>
 
   </div>
 
   <div class="panel">
 
-    <div class="sectionhead" style="margin:0 0 8px">
-
-      <h2>Account</h2>
-
-      <span id="userEmail"></span>
-
-    </div>
+    <div class="sectionhead" style="margin:0 0 8px"><h2>Account</h2><span id="userEmail"></span></div>
 
     <button class="btn secondary" onclick="changePassword()">Change Password</button>
 
@@ -890,8 +347,6 @@ hr {
   </div>
 
 </section>
-
-<!-- MODULE PLACEHOLDER -->
 
 <section id="moduleScreen" class="hidden">
 
@@ -905,37 +360,15 @@ hr {
 
   </div>
 
-  <div class="panel">
+  <div id="moduleContent"></div>
 
-    <div class="modulehead">
+  <button class="btn secondary" onclick="backDashboard()">Back to Dashboard</button>
 
-      <div class="tileicon" id="moduleIcon">•</div>
-
-      <div>
-
-        <h2 id="modulePanelTitle">Module</h2>
-
-        <p class="small">FD ON FIRE workspace</p>
-
-      </div>
-
-    </div>
-
-    <div class="notice">
-
-      This module's visual workspace is in place, but its database actions and access policies still need to be implemented and tested. Do not use it for official operational records yet.
-
-    </div>
-
-    <button class="btn secondary" onclick="backDashboard()">Back to Dashboard</button>
-
-  </div>
+  <p id="moduleMessage" class="message"></p>
 
 </section>
 
 </main>
-
-<!-- MOBILE NAVIGATION -->
 
 <nav id="bottomNav" class="bottomnav hidden">
 
@@ -957,241 +390,239 @@ hr {
 
 <script>
 
-// SUPABASE CONNECTION
+const SUPABASE_URL="https://pbhmvnqllaxowbodybkd.supabase.co";
 
-const SUPABASE_URL = "https://pbhmvnqllaxowbodybkd.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiaG12bnFsbGF4b2R5YmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTA4MDUsImV4cCI6MjExMjUyNjgwNX0.t5svyTsNQXXO4kC8ThGSvMh0bqau3ublUhT4jW2RgnA";
 
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiaG12bnFsbGF4b3dib2R5YmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTA4MDUsImV4cCI6MjExMjUyNjgwNX0.t5svyTsNQXXO4kC8ThGSvMh0bqau3ublUhT4jW2RgnA";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser=null;
 
-let currentUser = null;
+let currentDepartment=null;
 
-let currentDepartment = null;
+let currentModule="";
 
-// HELPERS
+function el(id){return document.getElementById(id)}
 
-function message(id,text,type="error") {
+function msg(id,text,type="error"){
 
-  const el=document.getElementById(id);
+  const node=el(id);if(!node)return;
 
-  el.textContent=text;
-
-  el.className="message "+type;
+  node.textContent=text;node.className="message "+type;
 
 }
 
-function show(id) {
+function escapeHTML(value){
+
+  return String(value??"").replace(/[&<>"']/g,c=>({
+
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+  }[c]));
+
+}
+
+function deptId(){return currentDepartment?.department_id}
+
+function isChief(){
+
+  return ["chief","assistant_chief"].includes(currentDepartment?.role)
+
+    || currentDepartment?.chief_access===true;
+
+}
+
+function show(id){
 
   ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen"]
 
-    .forEach(x=>document.getElementById(x).classList.add("hidden"));
+    .forEach(x=>el(x).classList.add("hidden"));
 
-  document.getElementById(id).classList.remove("hidden");
+  el(id).classList.remove("hidden");
 
-  document.getElementById("bottomNav").classList.toggle(
-
-    "hidden",
-
-    id!=="dashboardScreen" && id!=="moduleScreen"
-
-  );
+  el("bottomNav").classList.toggle("hidden",id!=="dashboardScreen"&&id!=="moduleScreen");
 
 }
 
-function credentials() {
+function credentials(){
 
-  return {
-
-    email:document.getElementById("email").value.trim(),
-
-    password:document.getElementById("password").value
-
-  };
+  return {email:el("email").value.trim(),password:el("password").value};
 
 }
 
-// LOGIN
+function setModuleContent(html){el("moduleContent").innerHTML=html}
 
-async function login() {
+function modulePanel(title,content){
+
+  return `<div class="panel"><h2>${title}</h2>${content}</div>`;
+
+}
+
+function inputField(id,label,placeholder="",type="text"){
+
+  return `<div class="field"><label>${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}"></div>`;
+
+}
+
+function textArea(id,label,placeholder=""){
+
+  return `<div class="field"><label>${label}</label><textarea id="${id}" placeholder="${placeholder}"></textarea></div>`;
+
+}
+
+function selectField(id,label,options){
+
+  return `<div class="field"><label>${label}</label><select id="${id}">${options}</select></div>`;
+
+}
+
+function noRecords(text){return `<p class="small">${text}</p>`}
+
+function dateText(value){
+
+  return value?new Date(value).toLocaleString():"Not recorded";
+
+}
+
+function showError(error){
+
+  msg("moduleMessage",error?.message||String(error));
+
+}
+
+async function checkResult(result){
+
+  if(result.error)throw result.error;
+
+  return result.data;
+
+}
+
+// AUTHENTICATION
+
+async function login(){
 
   const c=credentials();
 
-  if(!c.email || !c.password)
-
-    return message("authMessage","Enter your email and password.");
+  if(!c.email||!c.password)return msg("authMessage","Enter your email and password.");
 
   const {data,error}=await db.auth.signInWithPassword(c);
 
-  if(error)
+  if(error)return msg("authMessage",error.message);
 
-    return message("authMessage",error.message);
-
-  currentUser=data.user;
-
-  await startApp();
+  currentUser=data.user;await startApp();
 
 }
 
-// ACCOUNT CREATION
-
-async function signup() {
+async function signup(){
 
   const c=credentials();
 
-  if(!c.email || !c.password)
+  if(!c.email||!c.password)return msg("authMessage","Enter an email and password.");
 
-    return message("authMessage","Enter an email and password.");
-
-  if(c.password.length<6)
-
-    return message("authMessage","Password must be at least 6 characters.");
+  if(c.password.length<6)return msg("authMessage","Password must be at least 6 characters.");
 
   const {data,error}=await db.auth.signUp(c);
 
-  if(error)
+  if(error)return msg("authMessage",error.message);
 
-    return message("authMessage",error.message);
+  if(data.session){currentUser=data.user;await startApp();}
 
-  if(data.session) {
-
-    currentUser=data.user;
-
-    await startApp();
-
-  } else {
-
-    message(
-
-      "authMessage",
-
-      "Account created. Check your email to confirm your account.",
-
-      "success"
-
-    );
-
-  }
+  else msg("authMessage","Account created. Check your email to confirm your account.","success");
 
 }
 
-// PASSWORD RESET
+async function forgotPassword(){
 
-async function forgotPassword() {
+  const email=el("email").value.trim();
 
-  const email=document.getElementById("email").value.trim();
+  if(!email)return msg("authMessage","Enter your email address first.");
 
-  if(!email)
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
 
-    return message("authMessage","Enter your email address first.");
+  if(error)return msg("authMessage",error.message);
 
-  const {error}=await db.auth.resetPasswordForEmail(email,{
-
-    redirectTo:location.origin+location.pathname
-
-  });
-
-  if(error)
-
-    return message("authMessage",error.message);
-
-  message("authMessage","Password reset email sent. Check your inbox.","success");
+  msg("authMessage","Password reset email sent. Check your inbox.","success");
 
 }
 
-async function saveNewPassword() {
+async function saveNewPassword(){
 
-  const password=document.getElementById("newPassword").value;
+  const password=el("newPassword").value;
 
-  if(password.length<6)
-
-    return message("resetMessage","Use at least 6 characters.");
+  if(password.length<6)return msg("resetMessage","Use at least 6 characters.");
 
   const {error}=await db.auth.updateUser({password});
 
-  if(error)
+  if(error)return msg("resetMessage",error.message);
 
-    return message("resetMessage",error.message);
-
-  message("resetMessage","Password updated successfully.","success");
+  msg("resetMessage","Password updated successfully.","success");
 
 }
 
-async function changePassword() {
+async function changePassword(){
 
   const password=prompt("Enter your new password (at least 6 characters):");
 
-  if(!password) return;
+  if(!password)return;
 
-  if(password.length<6)
-
-    return alert("Password must be at least 6 characters.");
+  if(password.length<6)return alert("Password must be at least 6 characters.");
 
   const {error}=await db.auth.updateUser({password});
 
-  alert(error ? error.message : "Password updated successfully.");
+  alert(error?error.message:"Password updated successfully.");
 
 }
 
-// LOAD ACCOUNT AND DEPARTMENT
+// DEPARTMENT
 
-async function startApp() {
+async function startApp(){
 
   const {data,error}=await db.auth.getUser();
 
-  if(error || !data.user) {
-
-    show("authScreen");
-
-    return;
-
-  }
+  if(error||!data.user){show("authScreen");return;}
 
   currentUser=data.user;
 
-  document.getElementById("userEmail").textContent=currentUser.email||"";
+  el("userEmail").textContent=currentUser.email||"";
 
-  const {data:membership,error:memberError}=await db
-
-    .from("department_members")
+  const {data:membership,error:memberError}=await db.from("department_members")
 
     .select("department_id,role,chief_access,departments(name)")
 
     .eq("user_id",currentUser.id);
 
-  if(memberError) {
+  if(memberError){
 
-    message("authMessage","Could not load department membership: "+memberError.message);
+    msg("authMessage","Could not load department membership: "+memberError.message);
 
-    show("authScreen");
-
-    return;
+    show("authScreen");return;
 
   }
 
-  if(membership && membership.length) {
+  if(membership?.length){
 
     currentDepartment=membership[0];
 
-    const deptName=currentDepartment.departments?.name||"Your Department";
+    const name=currentDepartment.departments?.name||"Your Department";
 
-    document.getElementById("welcome").textContent=deptName;
+    el("welcome").textContent=name;
 
-    document.getElementById("departmentInfo").textContent=
+    el("departmentInfo").textContent=
 
-      "ROLE: "+String(currentDepartment.role||"member").toUpperCase()
+      "ROLE: "+String(currentDepartment.role||"member").toUpperCase()+" · "+(currentUser.email||"");
 
-      +" · "+(currentUser.email||"");
-
-    document.getElementById("topStatus").textContent="DEPARTMENT CONNECTED";
+    el("topStatus").textContent="DEPARTMENT CONNECTED";
 
     show("dashboardScreen");
 
-  } else {
+    await loadDashboardStats();
+
+  }else{
 
     currentDepartment=null;
 
-    document.getElementById("topStatus").textContent="DEPARTMENT SETUP";
+    el("topStatus").textContent="DEPARTMENT SETUP";
 
     show("departmentScreen");
 
@@ -1199,89 +630,75 @@ async function startApp() {
 
 }
 
-// CREATE DEPARTMENT
+async function createDepartment(){
 
-async function createDepartment() {
+  const name=el("departmentName").value.trim();
 
-  const name=document.getElementById("departmentName").value.trim();
+  if(!name)return msg("departmentMessage","Enter a department name.");
 
-  if(!name)
+  const {data,error}=await db.rpc("create_department_with_chief_code",{_name:name});
 
-    return message("departmentMessage","Enter a department name.");
+  if(error)return msg("departmentMessage",error.message);
 
-  const {data,error}=await db.rpc(
-
-    "create_department_with_chief_code",
-
-    {_name:name}
-
-  );
-
-  if(error)
-
-    return message("departmentMessage",error.message);
-
-  message(
-
-    "departmentMessage",
+  msg("departmentMessage",
 
     "Department created: "+data.department_name+
 
-    "\n\nGive this one-time Chief Code to your Fire Chief:"+
+    "\n\nGive this one-time Chief Code to your Fire Chief:\n"+data.chief_code+
 
-    "\n"+data.chief_code+
-
-    "\n\nIt expires in 30 days. Save it now.",
-
-    "success"
-
-  );
+    "\n\nIt expires in 30 days. Save it now.","success");
 
 }
 
-// REDEEM CHIEF CODE
+async function redeemChiefCode(){
 
-async function redeemChiefCode() {
+  const code=el("chiefCode").value.trim();
 
-  const code=document.getElementById("chiefCode").value.trim();
+  if(!code)return msg("departmentMessage","Enter the Chief Code.");
 
-  if(!code)
+  const {data,error}=await db.rpc("redeem_department_chief_code",{_code:code});
 
-    return message("departmentMessage","Enter the Chief Code.");
+  if(error)return msg("departmentMessage",error.message);
 
-  const {data,error}=await db.rpc(
-
-    "redeem_department_chief_code",
-
-    {_code:code}
-
-  );
-
-  if(error)
-
-    return message("departmentMessage",error.message);
-
-  message(
-
-    "departmentMessage",
-
-    "Chief Code accepted. Department: "+data.department_name,
-
-    "success"
-
-  );
+  msg("departmentMessage","Chief Code accepted. Department: "+data.department_name,"success");
 
   await startApp();
 
 }
 
+// DASHBOARD COUNTS
+
+async function loadDashboardStats(){
+
+  if(!deptId())return;
+
+  const [runs,apparatus,members]=await Promise.all([
+
+    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+
+    db.from("fd_apparatus").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+
+    db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId())
+
+  ]);
+
+  el("statRuns").textContent=runs.error?"—":runs.count??0;
+
+  el("statApparatus").textContent=apparatus.error?"—":apparatus.count??0;
+
+  el("statMembers").textContent=members.error?"—":members.count??0;
+
+}
+
 // MODULE NAVIGATION
 
-function showModule(name) {
+async function showModule(name){
 
-  document.getElementById("moduleTitle").textContent=name;
+  if(!currentUser||!deptId())return;
 
-  document.getElementById("modulePanelTitle").textContent=name;
+  currentModule=name;
+
+  el("moduleTitle").textContent=name;
 
   const subtitles={
 
@@ -1293,7 +710,7 @@ function showModule(name) {
 
     "Apparatus":"Fleet information and readiness",
 
-    "Members":"Department roster and roles",
+    "Members":"Department roster",
 
     "Reports":"Department activity and reporting",
 
@@ -1301,95 +718,753 @@ function showModule(name) {
 
   };
 
-  const icons={
+  el("moduleSubtitle").textContent=subtitles[name]||"Department workspace";
 
-    "Fire Runs":"✦",
-
-    "Who Is Responding":"◉",
-
-    "EMS Select":"✚",
-
-    "Apparatus":"▰",
-
-    "Members":"♙",
-
-    "Reports":"▥",
-
-    "Chief’s Section":"★"
-
-  };
-
-  document.getElementById("moduleSubtitle").textContent=
-
-    subtitles[name]||"Department workspace";
-
-  document.getElementById("moduleIcon").textContent=
-
-    icons[name]||"•";
+  el("moduleMessage").textContent="";
 
   show("moduleScreen");
 
-}
+  setModuleContent(modulePanel("Loading","Please wait..."));
 
-function backDashboard() {
+  try{
 
-  show("dashboardScreen");
+    if(name==="Fire Runs")await loadRuns();
 
-}
+    else if(name==="Who Is Responding")await loadResponding();
 
-// LOGOUT
+    else if(name==="Apparatus")await loadApparatus();
 
-async function logout() {
+    else if(name==="EMS Select")await loadEMS();
 
-  await db.auth.signOut();
+    else if(name==="Members")await loadMembers();
 
-  currentUser=null;
+    else if(name==="Reports")await loadReports();
 
-  currentDepartment=null;
+    else if(name==="Chief’s Section")await loadChiefSection();
 
-  document.getElementById("topStatus").textContent="READY TO SERVE";
+  }catch(error){
 
-  show("authScreen");
-
-}
-
-// PASSWORD RECOVERY EVENT
-
-db.auth.onAuthStateChange((event,session)=>{
-
-  if(event==="PASSWORD_RECOVERY") {
-
-    show("resetScreen");
+    setModuleContent(modulePanel("Unable to load",`<p class="error">${escapeHTML(error.message)}</p>`));
 
   }
 
-});
+}
 
-// INITIAL APP LOAD
+function backDashboard(){show("dashboardScreen");loadDashboardStats();}
 
-(async()=>{
+// FIRE RUNS
 
-  const {data,error}=await db.auth.getSession();
+async function loadRuns(){
 
-  if(error) {
+  const {data,error}=await db.from("fd_incidents").select("*")
 
-    message("authMessage",error.message);
+    .eq("department_id",deptId()).order("dispatched_at",{ascending:false}).limit(50);
 
-    show("authScreen");
+  if(error)throw error;
+
+  let html="";
+
+  if(!data.length)html=noRecords("No fire runs have been entered yet.");
+
+  data.forEach(run=>{
+
+    html+=`<div class="record">
+
+      <div class="rowline"><h3>${escapeHTML(run.call_type)}</h3>
+
+      <span class="pill ${run.status==="open"?"bad":"good"}">${escapeHTML(run.status)}</span></div>
+
+      <p>${escapeHTML(run.incident_number||"No run number")} · ${escapeHTML(run.address||"No address entered")}</p>
+
+      <p>Dispatched: ${escapeHTML(dateText(run.dispatched_at))}</p>
+
+      ${run.narrative?`<p>${escapeHTML(run.narrative)}</p>`:""}
+
+      ${run.status==="open"?`<button class="btn secondary" onclick="closeRun('${run.id}')">Close Run</button>`:""}
+
+    </div>`;
+
+  });
+
+  setModuleContent(
+
+    modulePanel("Create a Fire Run",`
+
+      ${inputField("runNumber","RUN NUMBER (OPTIONAL)","Example: 2026-001")}
+
+      ${inputField("runType","CALL TYPE","Structure fire, MVC, EMS assist...")}
+
+      ${inputField("runAddress","LOCATION / ADDRESS","Incident location")}
+
+      ${textArea("runNarrative","INITIAL NOTES","Enter incident notes")}
+
+      <button class="btn" onclick="createRun()">Save Fire Run</button>
+
+    `)+modulePanel("Recent Fire Runs",html)
+
+  );
+
+}
+
+async function createRun(){
+
+  try{
+
+    const call_type=el("runType").value.trim();
+
+    if(!call_type)return msg("moduleMessage","Enter a call type.");
+
+    const payload={
+
+      department_id:deptId(),
+
+      incident_number:el("runNumber").value.trim()||null,
+
+      call_type,
+
+      address:el("runAddress").value.trim()||null,
+
+      narrative:el("runNarrative").value.trim()||null,
+
+      created_by:currentUser.id
+
+    };
+
+    const {error}=await db.from("fd_incidents").insert(payload);
+
+    if(error)throw error;
+
+    msg("moduleMessage","Fire run saved.","success");
+
+    await loadRuns();await loadDashboardStats();
+
+  }catch(error){showError(error);}
+
+}
+
+async function closeRun(id){
+
+  if(!confirm("Close this fire run?"))return;
+
+  try{
+
+    const {error}=await db.from("fd_incidents").update({status:"closed",cleared_at:new Date().toISOString()})
+
+      .eq("id",id).eq("department_id",deptId());
+
+    if(error)throw error;
+
+    await loadRuns();await loadDashboardStats();
+
+    msg("moduleMessage","Run closed.","success");
+
+  }catch(error){showError(error);}
+
+}
+
+// WHO IS RESPONDING
+
+async function loadResponding(){
+
+  const {data:mine,error:mineError}=await db.from("fd_response_status")
+
+    .select("*").eq("department_id",deptId()).eq("user_id",currentUser.id).maybeSingle();
+
+  if(mineError)throw mineError;
+
+  const {data:rows,error}=await db.from("fd_response_status").select("*")
+
+    .eq("department_id",deptId()).order("updated_at",{ascending:false});
+
+  if(error)throw error;
+
+  const ids=(rows||[]).map(r=>r.user_id);
+
+  let profiles=[];
+
+  if(ids.length){
+
+    const result=await db.from("profiles").select("id,full_name").in("id",ids);
+
+    if(result.error)throw result.error;
+
+    profiles=result.data||[];
+
+  }
+
+  const names={};
+
+  profiles.forEach(p=>names[p.id]=p.full_name||"Department Member");
+
+  let html="";
+
+  (rows||[]).forEach(r=>{
+
+    const status=r.status||"available";
+
+    html+=`<div class="record"><div class="rowline">
+
+      <h3>${escapeHTML(names[r.user_id]||"Department Member")}</h3>
+
+      <span class="pill ${status==="responding"?"good":status==="unavailable"?"bad":""}">${escapeHTML(status.replace("_"," "))}</span>
+
+    </div><p>Updated: ${escapeHTML(dateText(r.updated_at))}</p></div>`;
+
+  });
+
+  if(!html)html=noRecords("No member response statuses have been posted yet.");
+
+  const selected=mine?.status||"available";
+
+  setModuleContent(
+
+    modulePanel("Your Response Status",`
+
+      <p class="small">Set your current availability for your department.</p>
+
+      ${selectField("myStatus","MY STATUS",`
+
+        <option value="available" ${selected==="available"?"selected":""}>Available</option>
+
+        <option value="responding" ${selected==="responding"?"selected":""}>Responding</option>
+
+        <option value="unavailable" ${selected==="unavailable"?"selected":""}>Unavailable</option>`)}
+
+      <button class="btn" onclick="saveMyStatus()">Update My Status</button>
+
+    `)+modulePanel("Department Response Board",html)
+
+  );
+
+}
+
+async function saveMyStatus(){
+
+  try{
+
+    const status=el("myStatus").value;
+
+    const {error}=await db.from("fd_response_status").upsert({
+
+      department_id:deptId(),user_id:currentUser.id,status,updated_at:new Date().toISOString()
+
+    },{onConflict:"department_id,user_id"});
+
+    if(error)throw error;
+
+    msg("moduleMessage","Your response status was updated.","success");
+
+    await loadResponding();
+
+  }catch(error){showError(error);}
+
+}
+
+// APPARATUS
+
+async function loadApparatus(){
+
+  const {data,error}=await db.from("fd_apparatus").select("*")
+
+    .eq("department_id",deptId()).order("unit_name");
+
+  if(error)throw error;
+
+  let html="";
+
+  (data||[]).forEach(a=>{
+
+    html+=`<div class="record">
+
+      <div class="rowline"><h3>${escapeHTML(a.unit_name)}</h3>
+
+      <span class="pill ${a.status==="in_service"?"good": "bad"}">${escapeHTML(a.status.replaceAll("_"," "))}</span></div>
+
+      <p>${escapeHTML(a.apparatus_type||"Type not specified")} · ${escapeHTML(a.vehicle_number||"No vehicle number")}</p>
+
+      <p>Mileage: ${escapeHTML(a.mileage??"Not entered")}</p>
+
+      ${a.notes?`<p>${escapeHTML(a.notes)}</p>`:""}
+
+    </div>`;
+
+  });
+
+  if(!html)html=noRecords("No apparatus has been added yet.");
+
+  let form="";
+
+  if(isChief()){
+
+    form=modulePanel("Add Apparatus",`
+
+      ${inputField("unitName","UNIT NAME","Engine 1")}
+
+      ${inputField("unitType","APPARATUS TYPE","Engine, tanker, rescue...")}
+
+      ${inputField("vehicleNumber","VEHICLE NUMBER","Optional")}
+
+      ${inputField("unitMileage","CURRENT MILEAGE","0","number")}
+
+      ${selectField("unitStatus","SERVICE STATUS",`
+
+        <option value="in_service">In Service</option>
+
+        <option value="out_of_service">Out of Service</option>
+
+        <option value="maintenance">Maintenance</option>`)}
+
+      ${textArea("unitNotes","NOTES","")}
+
+      <button class="btn" onclick="addApparatus()">Save Apparatus</button>
+
+    `);
+
+  }else{
+
+    form=modulePanel("Apparatus Management",noRecords("Only authorized department leadership can add apparatus."));
+
+  }
+
+  setModuleContent(form+modulePanel("Department Fleet",html));
+
+}
+
+async function addApparatus(){
+
+  try{
+
+    const unit_name=el("unitName").value.trim();
+
+    if(!unit_name)return msg("moduleMessage","Enter a unit name.");
+
+    const mileage=el("unitMileage").value;
+
+    const {error}=await db.from("fd_apparatus").insert({
+
+      department_id:deptId(),unit_name,
+
+      apparatus_type:el("unitType").value.trim()||null,
+
+      vehicle_number:el("vehicleNumber").value.trim()||null,
+
+      mileage:mileage===""?null:Number(mileage),
+
+      status:el("unitStatus").value,
+
+      notes:el("unitNotes").value.trim()||null
+
+    });
+
+    if(error)throw error;
+
+    msg("moduleMessage","Apparatus added.","success");
+
+    await loadApparatus();await loadDashboardStats();
+
+  }catch(error){showError(error);}
+
+}
+
+// EMS INVENTORY
+
+async function loadEMS(){
+
+  const {data,error}=await db.from("fd_ems_items").select("*")
+
+    .eq("department_id",deptId()).order("item_name");
+
+  if(error)throw error;
+
+  let html="";
+
+  (data||[]).forEach(item=>{
+
+    const low=item.quantity<=item.minimum_quantity;
+
+    html+=`<div class="record">
+
+      <div class="rowline"><h3>${escapeHTML(item.item_name)}</h3>
+
+      <span class="pill ${low?"bad":"good"}">${low?"LOW STOCK":"IN STOCK"}</span></div>
+
+      <p>Quantity: ${escapeHTML(item.quantity)} ${escapeHTML(item.unit||"each")}</p>
+
+      <p>Minimum: ${escapeHTML(item.minimum_quantity)} · Expiration: ${escapeHTML(item.expiration_date||"Not entered")}</p>
+
+      ${item.notes?`<p>${escapeHTML(item.notes)}</p>`:""}
+
+      <button class="btn secondary" onclick="recordEMSUsage('${item.id}','${escapeHTML(item.item_name).replace(/'/g,"&#39;")}')">Record Usage</button>
+
+    </div>`;
+
+  });
+
+  if(!html)html=noRecords("No EMS inventory has been added yet.");
+
+  let form="";
+
+  if(isChief()){
+
+    form=modulePanel("Add Inventory Item",`
+
+      ${inputField("emsName","ITEM NAME","Bandages, oxygen masks...")}
+
+      ${inputField("emsQuantity","QUANTITY","0","number")}
+
+      ${inputField("emsUnit","UNIT","each")}
+
+      ${inputField("emsMinimum","MINIMUM STOCK LEVEL","0","number")}
+
+      ${inputField("emsExpiration","EXPIRATION DATE","","date")}
+
+      ${textArea("emsNotes","NOTES","")}
+
+      <button class="btn" onclick="addEMSItem()">Add Inventory Item</button>
+
+    `);
+
+  }else{
+
+    form=modulePanel("Inventory Management",noRecords("Only authorized department leadership can add inventory items."));
+
+  }
+
+  setModuleContent(form+modulePanel("EMS Inventory",html));
+
+}
+
+async function addEMSItem(){
+
+  try{
+
+    const item_name=el("emsName").value.trim();
+
+    if(!item_name)return msg("moduleMessage","Enter an item name.");
+
+    const quantity=Number(el("emsQuantity").value||0);
+
+    const minimum_quantity=Number(el("emsMinimum").value||0);
+
+    if(quantity<0||minimum_quantity<0)return msg("moduleMessage","Quantities cannot be negative.");
+
+    const {error}=await db.from("fd_ems_items").insert({
+
+      department_id:deptId(),item_name,quantity,
+
+      unit:el("emsUnit").value.trim()||"each",
+
+      minimum_quantity,
+
+      expiration_date:el("emsExpiration").value||null,
+
+      notes:el("emsNotes").value.trim()||null
+
+    });
+
+    if(error)throw error;
+
+    msg("moduleMessage","Inventory item added.","success");
+
+    await loadEMS();
+
+  }catch(error){showError(error);}
+
+}
+
+async function recordEMSUsage(id,name){
+
+  const answer=prompt("How many units of "+name+" were used?");
+
+  if(answer===null)return;
+
+  const quantity_used=Number(answer);
+
+  if(!Number.isInteger(quantity_used)||quantity_used<=0)return alert("Enter a whole number greater than zero.");
+
+  const notes=prompt("Optional usage notes:")||"";
+
+  try{
+
+    const {data:item,error:itemError}=await db.from("fd_ems_items").select("quantity")
+
+      .eq("id",id).eq("department_id",deptId()).single();
+
+    if(itemError)throw itemError;
+
+    if(item.quantity<quantity_used)return alert("There is not enough recorded stock for that amount.");
+
+    const {error}=await db.from("fd_ems_usage").insert({
+
+      department_id:deptId(),item_id:id,item_name:name,quantity_used,
+
+      used_by:currentUser.id,notes:notes||null
+
+    });
+
+    if(error)throw error;
+
+    const update=await db.from("fd_ems_items").update({
+
+      quantity:item.quantity-quantity_used,updated_at:new Date().toISOString()
+
+    }).eq("id",id).eq("department_id",deptId());
+
+    if(update.error)throw update.error;
+
+    msg("moduleMessage","Usage recorded and inventory quantity updated.","success");
+
+    await loadEMS();
+
+  }catch(error){showError(error);}
+
+}
+
+// MEMBERS
+
+async function loadMembers(){
+
+  const {data,error}=await db.from("department_members")
+
+    .select("user_id,role,chief_access,joined_at")
+
+    .eq("department_id",deptId()).order("joined_at");
+
+  if(error)throw error;
+
+  const ids=(data||[]).map(m=>m.user_id);
+
+  let profiles=[];
+
+  if(ids.length){
+
+    const result=await db.from("profiles").select("id,full_name").in("id",ids);
+
+    if(result.error)throw result.error;
+
+    profiles=result.data||[];
+
+  }
+
+  const names={};
+
+  profiles.forEach(p=>names[p.id]=p.full_name||"Name not entered");
+
+  let html="";
+
+  (data||[]).forEach(m=>{
+
+    html+=`<div class="record">
+
+      <h3>${escapeHTML(names[m.user_id]||"Department Member")}</h3>
+
+      <p>Role: ${escapeHTML(m.role||"member")}</p>
+
+      <p>Joined: ${escapeHTML(dateText(m.joined_at))}</p>
+
+      ${m.chief_access?'<span class="pill good">Chief access granted</span>':""}
+
+    </div>`;
+
+  });
+
+  if(!html)html=noRecords("No department members found.");
+
+  setModuleContent(modulePanel("Department Roster",html));
+
+}
+
+// REPORTS
+
+async function loadReports(){
+
+  const [runs,openRuns,apparatus,members,ems]=await Promise.all([
+
+    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+
+    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
+
+    db.from("fd_apparatus").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+
+    db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+
+    db.from("fd_ems_items").select("id",{count:"exact",head:true}).eq("department_id",deptId())
+
+  ]);
+
+  [runs,openRuns,apparatus,members,ems].forEach(r=>{if(r.error)throw r.error;});
+
+  setModuleContent(modulePanel("Department Summary",`
+
+    <div class="quickstats">
+
+      <div class="stat"><b>${runs.count??0}</b><span>TOTAL RUNS</span></div>
+
+      <div class="stat"><b>${openRuns.count??0}</b><span>OPEN RUNS</span></div>
+
+      <div class="stat"><b>${apparatus.count??0}</b><span>APPARATUS</span></div>
+
+    </div>
+
+    <div class="quickstats">
+
+      <div class="stat"><b>${members.count??0}</b><span>MEMBERS</span></div>
+
+      <div class="stat"><b>${ems.count??0}</b><span>EMS ITEMS</span></div>
+
+      <div class="stat"><b>${(runs.count??0)-(openRuns.count??0)}</b><span>CLOSED RUNS</span></div>
+
+    </div>
+
+    <p class="small">These figures are based on records currently stored in FD ON FIRE.</p>
+
+  `));
+
+}
+
+// CHIEF'S SECTION
+
+async function loadChiefSection(){
+
+  if(!isChief()){
+
+    setModuleContent(modulePanel("Restricted Access",`
+
+      <div class="notice">This section is restricted to authorized department leadership.</div>
+
+      <p class="small">Your account does not currently have Chief-level access.</p>
+
+    `));
 
     return;
 
   }
 
-  if(data.session) {
+  const {data,error}=await db.from("fd_chief_notes").select("*")
 
-    await startApp();
+    .eq("department_id",deptId()).order("created_at",{ascending:false});
 
-  } else {
+  if(error)throw error;
 
-    show("authScreen");
+  let html="";
 
-  }
+  (data||[]).forEach(note=>{
+
+    html+=`<div class="record">
+
+      <h3>${escapeHTML(note.title)}</h3>
+
+      <p>${escapeHTML(note.note)}</p>
+
+      <p>Created: ${escapeHTML(dateText(note.created_at))}</p>
+
+      <button class="btn danger" onclick="deleteChiefNote('${note.id}')">Delete Note</button>
+
+    </div>`;
+
+  });
+
+  if(!html)html=noRecords("No Chief notes have been created.");
+
+  setModuleContent(
+
+    modulePanel("Chief's Private Notes",`
+
+      ${inputField("chiefNoteTitle","NOTE TITLE","Department planning")}
+
+      ${textArea("chiefNoteText","NOTE CONTENT","Enter private department notes")}
+
+      <button class="btn" onclick="addChiefNote()">Save Private Note</button>
+
+    `)+modulePanel("Saved Notes",html)+
+
+    modulePanel("Department Permissions",`
+
+      <p class="small">Apparatus and EMS inventory management are currently limited to Chief-level access in the database policies.</p>
+
+      <p class="small">Member role editing and individual permission controls still need to be built and tested.</p>
+
+    `)
+
+  );
+
+}
+
+async function addChiefNote(){
+
+  try{
+
+    const title=el("chiefNoteTitle").value.trim();
+
+    const note=el("chiefNoteText").value.trim();
+
+    if(!title||!note)return msg("moduleMessage","Enter both a note title and note content.");
+
+    const {error}=await db.from("fd_chief_notes").insert({
+
+      department_id:deptId(),title,note,created_by:currentUser.id
+
+    });
+
+    if(error)throw error;
+
+    msg("moduleMessage","Private Chief note saved.","success");
+
+    await loadChiefSection();
+
+  }catch(error){showError(error);}
+
+}
+
+async function deleteChiefNote(id){
+
+  if(!confirm("Delete this Chief note?"))return;
+
+  try{
+
+    const {error}=await db.from("fd_chief_notes").delete()
+
+      .eq("id",id).eq("department_id",deptId());
+
+    if(error)throw error;
+
+    msg("moduleMessage","Note deleted.","success");
+
+    await loadChiefSection();
+
+  }catch(error){showError(error);}
+
+}
+
+// LOGOUT AND RECOVERY
+
+async function logout(){
+
+  await db.auth.signOut();
+
+  currentUser=null;currentDepartment=null;
+
+  el("topStatus").textContent="READY TO SERVE";
+
+  show("authScreen");
+
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+
+  if(event==="PASSWORD_RECOVERY")show("resetScreen");
+
+});
+
+(async()=>{
+
+  const {data,error}=await db.auth.getSession();
+
+  if(error){msg("authMessage",error.message);show("authScreen");return;}
+
+  if(data.session)await startApp();
+
+  else show("authScreen");
 
 })();
 
@@ -1398,4 +1473,3 @@ db.auth.onAuthStateChange((event,session)=>{
 </body>
 
 </html>
-
