@@ -1455,7 +1455,7 @@ async function deleteChiefNote(id){
 
 async function saveMyProfile(){
   const full_name=el("profileFullName").value.trim();
-  if(!full_name)return msg("moduleMessage","Enter your full name.");
+  if(!full_name)return msg("accountMessage","Enter your full name.");
 
   const {error}=await db.from("profiles")
     .update({full_name}).eq("id",currentUser.id);
