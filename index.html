@@ -336,6 +336,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Chief’s Section')"><span class="tileicon">★</span><span><strong>Chief’s Section</strong><small>Restricted department controls</small></span></button>
 
+    <button class="tile" onclick="showModule('Chief Handover')"><span class="tileicon">⇄</span><span><strong>Chief Handover</strong><small>Accept a Chief transfer code</small></span></button>
+
   </div>
 
   <div class="panel">
@@ -746,7 +748,9 @@ async function showModule(name){
 
     "Reports":"Department activity and reporting",
 
-    "Chief’s Section":"Restricted department administration"
+    "Chief’s Section":"Restricted department administration",
+
+    "Chief Handover":"Secure transfer of department Chief authority"
 
   };
 
@@ -773,6 +777,8 @@ async function showModule(name){
     else if(name==="Reports")await loadReports();
 
     else if(name==="Chief’s Section")await loadChiefSection();
+
+    else if(name==="Chief Handover")await loadChiefHandover();
 
   }catch(error){
 
@@ -1410,6 +1416,12 @@ async function loadChiefSection(){
 
     `)+modulePanel("Saved Notes",html)+
 
+    modulePanel("Transfer Fire Chief",`
+      <p class="small">Create a one-time code for an existing department member to accept the Fire Chief position. The code expires after 72 hours.</p>
+      <button class="btn" onclick="generateChiefHandoverCode()">Generate Chief Handover Code</button>
+      <div id="handoverCodeResult" class="message"></div>
+      <p class="notice">When the incoming chief redeems the code, your Chief access is removed and their account becomes the Chief. Only share this code with the incoming chief.</p>
+    `)+
     modulePanel("Department Permissions",`
 
       <p class="small">Apparatus and EMS inventory management are currently limited to Chief-level access in the database policies.</p>
@@ -1420,6 +1432,41 @@ async function loadChiefSection(){
 
   );
 
+}
+
+async function generateChiefHandoverCode(){
+  if(currentDepartment?.role!=="chief"){
+    return msg("moduleMessage","Only the current Fire Chief can generate a handover code.");
+  }
+  if(!confirm("Generate a one-time Chief Handover Code? Any older unused handover code for this department will stop working."))return;
+  try{
+    const {data,error}=await db.rpc("create_chief_handover_code",{_department_id:deptId()});
+    if(error)throw error;
+    const result=el("handoverCodeResult");
+    result.className="message success";
+    result.textContent="CHIEF HANDOVER CODE: "+data.code+"\nExpires: "+dateText(data.expires_at)+"\nGive this code directly to the incoming chief. It can only be used once.";
+  }catch(error){showError(error);}
+}
+
+async function loadChiefHandover(){
+  setModuleContent(modulePanel("Accept Chief Handover",`
+    <p class="small">Enter the one-time code given to you by your department's current Fire Chief. You must already have your own account in this department.</p>
+    ${inputField("chiefHandoverCode","CHIEF HANDOVER CODE","Enter code")}
+    <button class="btn" onclick="redeemChiefHandover()">Accept Chief Position</button>
+    <p class="notice">This transfer is permanent once accepted. The former Chief will lose Chief access immediately.</p>
+  `));
+}
+
+async function redeemChiefHandover(){
+  const code=el("chiefHandoverCode").value.trim();
+  if(!code)return msg("moduleMessage","Enter the Chief Handover Code.");
+  if(!confirm("Accept the Fire Chief position? This will remove Chief access from the current Fire Chief."))return;
+  try{
+    const {data,error}=await db.rpc("redeem_chief_handover_code",{_code:code});
+    if(error)throw error;
+    msg("moduleMessage","Chief handover complete for "+data.department_name+". Your account is now the Fire Chief.","success");
+    await startApp();
+  }catch(error){showError(error);}
 }
 
 async function addChiefNote(){
