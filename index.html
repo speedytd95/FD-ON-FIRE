@@ -342,8 +342,6 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Chief’s Section')"><span class="tileicon">★</span><span><strong>Chief’s Section</strong><small>Restricted department controls</small></span></button>
 
-    <button class="tile" onclick="showModule('Chief Handover')"><span class="tileicon">⇄</span><span><strong>Chief Handover</strong><small>Accept a Chief transfer code</small></span></button>
-
   </div>
 
   <div class="panel">
@@ -759,7 +757,6 @@ async function showModule(name){
 
     "Chief’s Section":"Restricted department administration",
 
-    "Chief Handover":"Secure transfer of department Chief authority"
 
   };
 
@@ -790,7 +787,6 @@ async function showModule(name){
 
     else if(name==="Chief’s Section")await loadChiefSection();
 
-    else if(name==="Chief Handover")await loadChiefHandover();
 
   }catch(error){
 
@@ -1566,7 +1562,18 @@ async function loadChiefSection(){
 
   if(!isChief()){
 
-    setModuleContent(modulePanel("Restricted Access",`
+    setModuleContent(modulePanel("Chief Handover",`
+      <p class="small">This is the handover area. Only the one-time code from your current Fire Chief can transfer Chief authority to your account.</p>
+      ${inputField("chiefHandoverCode","CHIEF HANDOVER CODE","Enter code")}
+      <button class="btn" onclick="redeemChiefHandover()">Accept Chief Position</button>
+      <p class="notice">You must already be a member of this department. Once accepted, the former Chief loses Chief access and your account becomes the Fire Chief.</p>
+    `));
+
+    return;
+
+  }
+
+`
 
       <div class="notice">This section is restricted to authorized department leadership.</div>
 
