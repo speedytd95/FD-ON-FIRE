@@ -344,6 +344,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <div class="field"><label>YOUR FULL NAME</label><input id="profileFullName" type="text" autocomplete="name" placeholder="First and last name"></div>
     <button class="btn secondary" onclick="saveMyProfile()">Save Name</button>
+    <p id="accountMessage" class="message"></p>
     <button class="btn secondary" onclick="changePassword()">Change Password</button>
 
     <button class="btn ghost" onclick="logout()">Log Out</button>
@@ -1457,10 +1458,9 @@ async function saveMyProfile(){
   if(!full_name)return msg("moduleMessage","Enter your full name.");
 
   const {error}=await db.from("profiles")
-    .upsert({id:currentUser.id,full_name},{onConflict:"id"});
-  if(error)return msg("moduleMessage",error.message);
-  msg("moduleMessage","Your name was saved.","success");
-  await loadMembers();
+    .update({full_name}).eq("id",currentUser.id);
+  if(error)return msg("accountMessage",error.message);
+  msg("accountMessage","Your name was saved.","success");
 }
 
 // LOGOUT AND RECOVERY
