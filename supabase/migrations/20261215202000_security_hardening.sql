@@ -49,3 +49,33 @@ REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
+
+-- Automatically create a public profile for each new Auth user.
+CREATE OR REPLACE FUNCTION public.fd_handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name)
+  VALUES (
+    NEW.id,
+    NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'full_name'), '')
+  )
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.fd_handle_new_user() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS fd_on_auth_user_created ON auth.users;
+CREATE TRIGGER fd_on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.fd_handle_new_user();
+
+INSERT INTO public.profiles (id, full_name)
+SELECT u.id, NULLIF(BTRIM(u.raw_user_meta_data ->> 'full_name'), '')
+FROM auth.users u
+ON CONFLICT (id) DO NOTHING;
