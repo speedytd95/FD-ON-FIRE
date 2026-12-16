@@ -228,9 +228,11 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <p class="small">Sign in or create your firefighter account.</p>
 
-    <div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" placeholder="name@department.com"></div>
+    <div class="field"><label>FULL NAME</label><input id="signupName" type="text" autocomplete="name" placeholder="Your first and last name"></div>
 
-    <div class="field"><label>PASSWORD</label><input id="password" type="password" placeholder="Enter password"></div>
+    <div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" autocomplete="email" placeholder="name@department.com"></div>
+
+    <div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="new-password" placeholder="Enter password"></div>
 
     <button class="btn" onclick="login()">Log In</button>
 
@@ -340,6 +342,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <div class="sectionhead" style="margin:0 0 8px"><h2>Account</h2><span id="userEmail"></span></div>
 
+    <div class="field"><label>YOUR FULL NAME</label><input id="profileFullName" type="text" autocomplete="name" placeholder="First and last name"></div>
+    <button class="btn secondary" onclick="saveMyProfile()">Save Name</button>
     <button class="btn secondary" onclick="changePassword()">Change Password</button>
 
     <button class="btn ghost" onclick="logout()">Log Out</button>
@@ -517,12 +521,16 @@ async function login(){
 async function signup(){
 
   const c=credentials();
+  const full_name=el("signupName").value.trim();
 
+  if(!full_name)return msg("authMessage","Enter your full name.");
   if(!c.email||!c.password)return msg("authMessage","Enter an email and password.");
+  if(c.password.length<8)return msg("authMessage","Use a password with at least 8 characters.");
 
-  if(c.password.length<6)return msg("authMessage","Password must be at least 6 characters.");
-
-  const {data,error}=await db.auth.signUp(c);
+  const {data,error}=await db.auth.signUp({
+    ...c,
+    options:{data:{full_name}}
+  });
 
   if(error)return msg("authMessage",error.message);
 
@@ -585,6 +593,14 @@ async function startApp(){
   currentUser=data.user;
 
   el("userEmail").textContent=currentUser.email||"";
+
+  const {data:profile,error:profileError}=await db.from("profiles")
+    .select("full_name").eq("id",currentUser.id).maybeSingle();
+  if(profileError){
+    msg("authMessage","Could not load your profile: "+profileError.message);
+    show("authScreen");return;
+  }
+  if(el("profileFullName"))el("profileFullName").value=profile?.full_name||"";
 
   const {data:membership,error:memberError}=await db.from("department_members")
 
@@ -1434,6 +1450,17 @@ async function deleteChiefNote(id){
 
   }catch(error){showError(error);}
 
+}
+
+async function saveMyProfile(){
+  const full_name=el("profileFullName").value.trim();
+  if(!full_name)return msg("moduleMessage","Enter your full name.");
+
+  const {error}=await db.from("profiles")
+    .upsert({id:currentUser.id,full_name},{onConflict:"id"});
+  if(error)return msg("moduleMessage",error.message);
+  msg("moduleMessage","Your name was saved.","success");
+  await loadMembers();
 }
 
 // LOGOUT AND RECOVERY
