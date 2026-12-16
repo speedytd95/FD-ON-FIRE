@@ -11,9 +11,9 @@
 
 <meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-<meta name="theme-color" content="#151a20">
+<meta name="theme-color" content="#101419">
 
 <title>FD ON FIRE</title>
 
@@ -21,39 +21,607 @@
 
 <style>
 
-*{box-sizing:border-box}
+:root {
 
-body{margin:0;background:#151a20;color:#f3f5f7;font-family:Arial,sans-serif}
+  --bg:#0d1116;
 
-header{background:#202832;padding:20px;text-align:center;border-bottom:3px solid #d44732}
+  --panel:#171e26;
 
-h1{margin:0;color:#ff684f;letter-spacing:2px}
+  --panel2:#202a35;
 
-main{max-width:650px;margin:auto;padding:20px}
+  --line:#303d49;
 
-.panel,.tile{background:#222d38;border:1px solid #394653;border-radius:12px;padding:18px;margin:14px 0}
+  --red:#e3262e;
 
-input,button{width:100%;padding:14px;margin:7px 0;border-radius:8px;font-size:16px}
+  --white:#f5f7fa;
 
-input{background:#111820;color:white;border:1px solid #526170}
+  --muted:#a8b3bf;
 
-button{border:0;background:#c83e2d;color:white;font-weight:bold;cursor:pointer}
+  --green:#45c47a;
 
-button.secondary{background:#405263}
+}
 
-button:disabled{opacity:.5}
+* { box-sizing:border-box; }
 
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body {
 
-.tile{margin:0;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer}
+  margin:0;
 
-.hidden{display:none}
+  background:radial-gradient(ellipse at 50% -20%,#293441,#111820 42%,var(--bg) 78%);
 
-.small{color:#b9c3cc;font-size:13px}
+  color:var(--white);
 
-.error{color:#ff8c79}
+  font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
 
-.success{color:#8ee0a4;white-space:pre-line}
+  min-height:100vh;
+
+}
+
+button,input { font:inherit; }
+
+button { cursor:pointer; }
+
+.hidden { display:none!important; }
+
+.topbar {
+
+  position:sticky;
+
+  top:0;
+
+  z-index:5;
+
+  background:rgba(12,16,21,.96);
+
+  border-bottom:1px solid #303a45;
+
+}
+
+.topinner {
+
+  max-width:1050px;
+
+  margin:auto;
+
+  padding:13px 18px;
+
+  display:flex;
+
+  align-items:center;
+
+  justify-content:space-between;
+
+}
+
+.brand {
+
+  display:flex;
+
+  align-items:center;
+
+  gap:10px;
+
+}
+
+.brandmark {
+
+  width:42px;
+
+  height:42px;
+
+  border:2px solid var(--red);
+
+  border-radius:12px;
+
+  display:grid;
+
+  place-items:center;
+
+  font-weight:950;
+
+  font-size:18px;
+
+}
+
+.brandname {
+
+  font-weight:950;
+
+  letter-spacing:1.2px;
+
+  font-size:20px;
+
+}
+
+.brandname span { color:var(--red); }
+
+.brandtag {
+
+  font-size:9px;
+
+  color:var(--muted);
+
+  letter-spacing:2px;
+
+  margin-top:4px;
+
+}
+
+.topright {
+
+  font-size:11px;
+
+  color:var(--muted);
+
+}
+
+main {
+
+  max-width:1050px;
+
+  margin:auto;
+
+  padding:22px 16px 95px;
+
+}
+
+.hero {
+
+  border:1px solid #35414e;
+
+  border-radius:20px;
+
+  padding:22px;
+
+  background:linear-gradient(125deg,#222d39,#0f141a);
+
+  box-shadow:0 16px 40px #0005;
+
+}
+
+.eyebrow {
+
+  color:#ff777d;
+
+  font-size:10px;
+
+  font-weight:800;
+
+  letter-spacing:2px;
+
+  text-transform:uppercase;
+
+}
+
+h1 { font-size:clamp(25px,5vw,38px); margin:9px 0 5px; }
+
+h2 { font-size:19px; }
+
+p { line-height:1.5; }
+
+.small {
+
+  font-size:12px;
+
+  color:var(--muted);
+
+}
+
+.panel {
+
+  background:linear-gradient(145deg,#1b242e,#131920);
+
+  border:1px solid var(--line);
+
+  border-radius:17px;
+
+  padding:20px;
+
+  margin:14px 0;
+
+}
+
+.field { margin:13px 0; }
+
+label {
+
+  display:block;
+
+  font-size:12px;
+
+  color:#c4ced8;
+
+  margin-bottom:7px;
+
+  font-weight:700;
+
+}
+
+input {
+
+  width:100%;
+
+  background:#0c1218;
+
+  border:1px solid #3b4957;
+
+  color:white;
+
+  border-radius:11px;
+
+  padding:14px;
+
+  outline:none;
+
+}
+
+input:focus {
+
+  border-color:#e34a50;
+
+  box-shadow:0 0 0 3px #e3262e22;
+
+}
+
+.btn {
+
+  width:100%;
+
+  border:1px solid #f14b52;
+
+  background:linear-gradient(180deg,#ed3038,#b91620);
+
+  color:white;
+
+  font-weight:850;
+
+  padding:14px;
+
+  border-radius:11px;
+
+  margin:7px 0;
+
+}
+
+.btn.secondary {
+
+  background:#26323e;
+
+  border-color:#435363;
+
+}
+
+.btn.ghost {
+
+  background:transparent;
+
+  border-color:#485663;
+
+}
+
+.btn:disabled {
+
+  opacity:.5;
+
+  cursor:not-allowed;
+
+}
+
+.authwrap {
+
+  max-width:480px;
+
+  margin:7vh auto;
+
+}
+
+.authbrand {
+
+  text-align:center;
+
+  margin-bottom:22px;
+
+}
+
+.authbrand .brandmark {
+
+  margin:0 auto 12px;
+
+  width:58px;
+
+  height:58px;
+
+  font-size:22px;
+
+}
+
+.authbrand .brandname { font-size:28px; }
+
+.grid {
+
+  display:grid;
+
+  grid-template-columns:repeat(2,minmax(0,1fr));
+
+  gap:12px;
+
+  margin-top:18px;
+
+}
+
+.tile {
+
+  min-height:118px;
+
+  border:1px solid #394653;
+
+  border-radius:16px;
+
+  background:linear-gradient(145deg,#25313e,#151c24);
+
+  color:white;
+
+  text-align:left;
+
+  padding:16px;
+
+  display:flex;
+
+  flex-direction:column;
+
+  justify-content:space-between;
+
+}
+
+.tile:active { transform:scale(.985); }
+
+.tile:hover { border-color:#b83a42; }
+
+.tileicon {
+
+  width:38px;
+
+  height:38px;
+
+  border-radius:12px;
+
+  background:#e3262e1c;
+
+  border:1px solid #e3262e66;
+
+  display:grid;
+
+  place-items:center;
+
+  color:#ff777d;
+
+  font-size:20px;
+
+  font-weight:900;
+
+}
+
+.tile strong {
+
+  font-size:15px;
+
+  display:block;
+
+  margin-top:12px;
+
+}
+
+.tile small {
+
+  color:var(--muted);
+
+  font-size:11px;
+
+  margin-top:3px;
+
+  display:block;
+
+}
+
+.sectionhead {
+
+  display:flex;
+
+  align-items:end;
+
+  justify-content:space-between;
+
+  margin:23px 2px 10px;
+
+}
+
+.sectionhead h2 { font-size:17px; margin:0; }
+
+.sectionhead span {
+
+  font-size:11px;
+
+  color:var(--muted);
+
+}
+
+.quickstats {
+
+  display:grid;
+
+  grid-template-columns:repeat(3,1fr);
+
+  gap:9px;
+
+  margin-top:15px;
+
+}
+
+.stat {
+
+  background:#0e151c;
+
+  border:1px solid #303d49;
+
+  border-radius:13px;
+
+  padding:12px;
+
+}
+
+.stat b {
+
+  display:block;
+
+  font-size:21px;
+
+}
+
+.stat span {
+
+  font-size:10px;
+
+  color:var(--muted);
+
+}
+
+.notice {
+
+  border:1px solid #725c2b;
+
+  background:#332a17;
+
+  color:#f2d58f;
+
+  padding:12px;
+
+  border-radius:11px;
+
+  font-size:12px;
+
+  line-height:1.5;
+
+  margin:12px 0;
+
+}
+
+.message {
+
+  white-space:pre-line;
+
+  font-size:13px;
+
+  line-height:1.5;
+
+  margin-top:12px;
+
+}
+
+.error { color:#ff9297; }
+
+.success { color:#8ee0a4; }
+
+.bottomnav {
+
+  position:fixed;
+
+  bottom:0;
+
+  left:0;
+
+  right:0;
+
+  z-index:6;
+
+  background:rgba(12,16,21,.97);
+
+  border-top:1px solid #303a45;
+
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+
+  display:flex;
+
+  justify-content:center;
+
+}
+
+.navinner {
+
+  width:100%;
+
+  max-width:650px;
+
+  display:grid;
+
+  grid-template-columns:repeat(5,1fr);
+
+}
+
+.navbtn {
+
+  border:0;
+
+  background:transparent;
+
+  color:#9ca8b4;
+
+  border-radius:10px;
+
+  padding:5px 2px;
+
+  font-size:10px;
+
+}
+
+.navbtn b {
+
+  display:block;
+
+  font-size:19px;
+
+  margin-bottom:2px;
+
+}
+
+.navbtn.active {
+
+  color:#ff555d;
+
+  background:#e3262e16;
+
+}
+
+hr {
+
+  border:0;
+
+  border-top:1px solid #35414c;
+
+  margin:19px 0;
+
+}
+
+@media(min-width:700px) {
+
+  .grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+
+  .tile { min-height:145px; padding:19px; }
+
+  .tile strong { font-size:17px; }
+
+}
+
+@media(max-width:380px) {
+
+  main { padding:15px 12px 88px; }
+
+  .hero { padding:18px; }
+
+  .panel { padding:16px; }
+
+  .tile { min-height:108px; padding:12px; }
+
+}
 
 </style>
 
@@ -61,135 +629,335 @@ button:disabled{opacity:.5}
 
 <body>
 
-<header>
+<header class="topbar">
 
-<h1>FD ON FIRE</h1>
+  <div class="topinner">
 
-<p>Fire Department Management System</p>
+    <div class="brand">
+
+      <div class="brandmark">FD</div>
+
+      <div>
+
+        <div class="brandname">FD <span>ON FIRE</span></div>
+
+        <div class="brandtag">DEPARTMENT MANAGEMENT</div>
+
+      </div>
+
+    </div>
+
+    <div class="topright" id="topStatus">READY TO SERVE</div>
+
+  </div>
 
 </header>
 
 <main>
 
-<section id="authScreen">
+<!-- LOGIN -->
 
-<div class="panel">
+<section id="authScreen" class="authwrap">
 
-<h2>Welcome to FD ON FIRE</h2>
+  <div class="authbrand">
 
-<p class="small">Sign in or create your firefighter account.</p>
+    <div class="brandmark">FD</div>
 
-<input id="email" type="email" placeholder="Email address" autocomplete="email">
+    <div class="brandname">FD <span>ON FIRE</span></div>
 
-<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="brandtag">TRACK · MANAGE · RESPOND</div>
 
-<button onclick="login()">Log In</button>
+  </div>
 
-<button class="secondary" onclick="signup()">Create Account</button>
+  <div class="panel">
 
-<button class="secondary" onclick="forgotPassword()">Forgot Password?</button>
+    <div class="eyebrow">Secure department access</div>
 
-<p id="authMessage"></p>
+    <h2>Welcome back</h2>
 
-</div>
+    <p class="small">Sign in or create your firefighter account.</p>
+
+    <div class="field">
+
+      <label for="email">EMAIL ADDRESS</label>
+
+      <input id="email" type="email" placeholder="name@department.com">
+
+    </div>
+
+    <div class="field">
+
+      <label for="password">PASSWORD</label>
+
+      <input id="password" type="password" placeholder="Enter password">
+
+    </div>
+
+    <button class="btn" onclick="login()">Log In</button>
+
+    <button class="btn secondary" onclick="signup()">Create Account</button>
+
+    <button class="btn ghost" onclick="forgotPassword()">Forgot Password?</button>
+
+    <p id="authMessage" class="message"></p>
+
+  </div>
 
 </section>
+
+<!-- PASSWORD RESET -->
 
 <section id="resetScreen" class="hidden">
 
-<div class="panel">
+  <div class="panel">
 
-<h2>Set New Password</h2>
+    <div class="eyebrow">Account security</div>
 
-<input id="newPassword" type="password" placeholder="New password">
+    <h2>Set New Password</h2>
 
-<button onclick="saveNewPassword()">Update Password</button>
+    <div class="field">
 
-<p id="resetMessage"></p>
+      <label for="newPassword">NEW PASSWORD</label>
 
-</div>
+      <input id="newPassword" type="password" placeholder="At least 6 characters">
+
+    </div>
+
+    <button class="btn" onclick="saveNewPassword()">Update Password</button>
+
+    <p id="resetMessage" class="message"></p>
+
+  </div>
 
 </section>
+
+<!-- DEPARTMENT SETUP -->
 
 <section id="departmentScreen" class="hidden">
 
-<div class="panel">
+  <div class="hero">
 
-<h2>Department Setup</h2>
+    <div class="eyebrow">Department onboarding</div>
 
-<p>Create a department and generate a one-time Chief Code, or enter a code you received.</p>
+    <h1>Set up your department</h1>
 
-<input id="departmentName" placeholder="Department name">
+    <p class="small">Create a department and generate a one-time Chief Code, or enter a code you received.</p>
 
-<button onclick="createDepartment()">Create Department</button>
+  </div>
 
-<hr>
+  <div class="panel">
 
-<input id="chiefCode" placeholder="Enter Chief Code">
+    <h2>Create a Department</h2>
 
-<button onclick="redeemChiefCode()">Redeem Chief Code</button>
+    <p class="small">Create the department record and generate a one-time code for the designated Fire Chief.</p>
 
-<p id="departmentMessage"></p>
+    <div class="field">
 
-</div>
+      <label for="departmentName">DEPARTMENT NAME</label>
+
+      <input id="departmentName" placeholder="Example: Mitchell Fire Department">
+
+    </div>
+
+    <button class="btn" onclick="createDepartment()">Create Department</button>
+
+    <hr>
+
+    <h2>Redeem Chief Code</h2>
+
+    <div class="field">
+
+      <label for="chiefCode">ONE-TIME CHIEF CODE</label>
+
+      <input id="chiefCode" placeholder="Enter code received">
+
+    </div>
+
+    <button class="btn secondary" onclick="redeemChiefCode()">Redeem Chief Code</button>
+
+    <p id="departmentMessage" class="message"></p>
+
+  </div>
 
 </section>
+
+<!-- DASHBOARD -->
 
 <section id="dashboardScreen" class="hidden">
 
-<div class="panel">
+  <div class="hero">
 
-<h2 id="welcome">Department Dashboard</h2>
+    <div class="eyebrow">Department command center</div>
 
-<p id="userEmail" class="small"></p>
+    <h1 id="welcome">Department Dashboard</h1>
 
-<p id="departmentInfo" class="small"></p>
+    <p id="departmentInfo">Your department workspace</p>
 
-<div class="grid">
+    <div class="quickstats">
 
-<div class="tile" onclick="showModule('Fire Runs')">Fire Runs</div>
+      <div class="stat"><b>—</b><span>FIRE RUNS</span></div>
 
-<div class="tile" onclick="showModule('Who Is Responding')">Who Is Responding</div>
+      <div class="stat"><b>—</b><span>APPARATUS</span></div>
 
-<div class="tile" onclick="showModule('EMS Select')">EMS Select</div>
+      <div class="stat"><b>—</b><span>MEMBERS</span></div>
 
-<div class="tile" onclick="showModule('Apparatus')">Apparatus</div>
+    </div>
 
-<div class="tile" onclick="showModule('Members')">Members</div>
+  </div>
 
-<div class="tile" onclick="showModule('Reports')">Reports</div>
+  <div class="sectionhead">
 
-<div class="tile" onclick="showModule('Chief’s Section')">Chief’s Section</div>
+    <h2>Department Operations</h2>
 
-</div>
+    <span>SELECT A MODULE</span>
 
-<button class="secondary" onclick="changePassword()">Change Password</button>
+  </div>
 
-<button onclick="logout()">Log Out</button>
+  <div class="grid">
 
-</div>
+    <button class="tile" onclick="showModule('Fire Runs')">
+
+      <span class="tileicon">✦</span>
+
+      <span><strong>Fire Runs</strong><small>Incidents and run records</small></span>
+
+    </button>
+
+    <button class="tile" onclick="showModule('Who Is Responding')">
+
+      <span class="tileicon">◉</span>
+
+      <span><strong>Who Is Responding</strong><small>Member response status</small></span>
+
+    </button>
+
+    <button class="tile" onclick="showModule('EMS Select')">
+
+      <span class="tileicon">✚</span>
+
+      <span><strong>EMS Select</strong><small>Medical inventory and use</small></span>
+
+    </button>
+
+    <button class="tile" onclick="showModule('Apparatus')">
+
+      <span class="tileicon">▰</span>
+
+      <span><strong>Apparatus</strong><small>Fleet and vehicle records</small></span>
+
+    </button>
+
+    <button class="tile" onclick="showModule('Members')">
+
+      <span class="tileicon">♙</span>
+
+      <span><strong>Members</strong><small>Department roster</small></span>
+
+    </button>
+
+    <button class="tile" onclick="showModule('Reports')">
+
+      <span class="tileicon">▥</span>
+
+      <span><strong>Reports</strong><small>Activity and data summaries</small></span>
+
+    </button>
+
+    <button class="tile" onclick="showModule('Chief’s Section')">
+
+      <span class="tileicon">★</span>
+
+      <span><strong>Chief’s Section</strong><small>Restricted department controls</small></span>
+
+    </button>
+
+  </div>
+
+  <div class="panel">
+
+    <div class="sectionhead" style="margin:0 0 8px">
+
+      <h2>Account</h2>
+
+      <span id="userEmail"></span>
+
+    </div>
+
+    <button class="btn secondary" onclick="changePassword()">Change Password</button>
+
+    <button class="btn ghost" onclick="logout()">Log Out</button>
+
+  </div>
 
 </section>
 
+<!-- MODULE PLACEHOLDER -->
+
 <section id="moduleScreen" class="hidden">
 
-<div class="panel">
+  <div class="hero">
 
-<h2 id="moduleTitle"></h2>
+    <div class="eyebrow">Department operations</div>
 
-<p>This section is not connected to its database functions yet.</p>
+    <h1 id="moduleTitle">Module</h1>
 
-<p class="small">Database functions and department permissions still need to be built and tested before this module is used operationally.</p>
+    <p id="moduleSubtitle">Department workspace</p>
 
-<button class="secondary" onclick="backDashboard()">Back to Dashboard</button>
+  </div>
 
-</div>
+  <div class="panel">
+
+    <div class="modulehead">
+
+      <div class="tileicon" id="moduleIcon">•</div>
+
+      <div>
+
+        <h2 id="modulePanelTitle">Module</h2>
+
+        <p class="small">FD ON FIRE workspace</p>
+
+      </div>
+
+    </div>
+
+    <div class="notice">
+
+      This module's visual workspace is in place, but its database actions and access policies still need to be implemented and tested. Do not use it for official operational records yet.
+
+    </div>
+
+    <button class="btn secondary" onclick="backDashboard()">Back to Dashboard</button>
+
+  </div>
 
 </section>
 
 </main>
 
+<!-- MOBILE NAVIGATION -->
+
+<nav id="bottomNav" class="bottomnav hidden">
+
+  <div class="navinner">
+
+    <button class="navbtn active" onclick="backDashboard()"><b>⌂</b>Home</button>
+
+    <button class="navbtn" onclick="showModule('Fire Runs')"><b>✦</b>Runs</button>
+
+    <button class="navbtn" onclick="showModule('Apparatus')"><b>▰</b>Fleet</button>
+
+    <button class="navbtn" onclick="showModule('Members')"><b>♙</b>Members</button>
+
+    <button class="navbtn" onclick="showModule('Chief’s Section')"><b>•••</b>More</button>
+
+  </div>
+
+</nav>
+
 <script>
+
+// SUPABASE CONNECTION
 
 const SUPABASE_URL = "https://pbhmvnqllaxowbodybkd.supabase.co";
 
@@ -201,291 +969,427 @@ let currentUser = null;
 
 let currentDepartment = null;
 
-function message(id,text,type="error"){
+// HELPERS
 
- const el=document.getElementById(id);
+function message(id,text,type="error") {
 
- el.textContent=text;
+  const el=document.getElementById(id);
 
- el.className=type;
+  el.textContent=text;
 
-}
-
-function show(id){
-
- ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen"]
-
- .forEach(x=>document.getElementById(x).classList.add("hidden"));
-
- document.getElementById(id).classList.remove("hidden");
+  el.className="message "+type;
 
 }
 
-function credentials(){
+function show(id) {
 
- return {
+  ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen"]
 
-  email:document.getElementById("email").value.trim(),
+    .forEach(x=>document.getElementById(x).classList.add("hidden"));
 
-  password:document.getElementById("password").value
+  document.getElementById(id).classList.remove("hidden");
 
- };
+  document.getElementById("bottomNav").classList.toggle(
 
-}
+    "hidden",
 
-async function login(){
+    id!=="dashboardScreen" && id!=="moduleScreen"
 
- const c=credentials();
-
- if(!c.email||!c.password)return message("authMessage","Enter your email and password.");
-
- const {data,error}=await db.auth.signInWithPassword(c);
-
- if(error)return message("authMessage",error.message);
-
- currentUser=data.user;
-
- await startApp();
+  );
 
 }
 
-async function signup(){
+function credentials() {
 
- const c=credentials();
+  return {
 
- if(!c.email||!c.password)return message("authMessage","Enter an email and password.");
+    email:document.getElementById("email").value.trim(),
 
- if(c.password.length<6)return message("authMessage","Password must be at least 6 characters.");
+    password:document.getElementById("password").value
 
- const {data,error}=await db.auth.signUp(c);
+  };
 
- if(error)return message("authMessage",error.message);
+}
 
- if(data.session){
+// LOGIN
+
+async function login() {
+
+  const c=credentials();
+
+  if(!c.email || !c.password)
+
+    return message("authMessage","Enter your email and password.");
+
+  const {data,error}=await db.auth.signInWithPassword(c);
+
+  if(error)
+
+    return message("authMessage",error.message);
 
   currentUser=data.user;
 
   await startApp();
 
- }else{
+}
 
-  message("authMessage","Account created. Check your email to confirm your account.","success");
+// ACCOUNT CREATION
 
- }
+async function signup() {
+
+  const c=credentials();
+
+  if(!c.email || !c.password)
+
+    return message("authMessage","Enter an email and password.");
+
+  if(c.password.length<6)
+
+    return message("authMessage","Password must be at least 6 characters.");
+
+  const {data,error}=await db.auth.signUp(c);
+
+  if(error)
+
+    return message("authMessage",error.message);
+
+  if(data.session) {
+
+    currentUser=data.user;
+
+    await startApp();
+
+  } else {
+
+    message(
+
+      "authMessage",
+
+      "Account created. Check your email to confirm your account.",
+
+      "success"
+
+    );
+
+  }
 
 }
 
-async function forgotPassword(){
+// PASSWORD RESET
 
- const email=document.getElementById("email").value.trim();
+async function forgotPassword() {
 
- if(!email)return message("authMessage","Enter your email address first.");
+  const email=document.getElementById("email").value.trim();
 
- const {error}=await db.auth.resetPasswordForEmail(email,{
+  if(!email)
 
-  redirectTo:location.origin+location.pathname
+    return message("authMessage","Enter your email address first.");
 
- });
+  const {error}=await db.auth.resetPasswordForEmail(email,{
 
- if(error)return message("authMessage",error.message);
+    redirectTo:location.origin+location.pathname
 
- message("authMessage","Password reset email sent. Check your inbox.","success");
+  });
 
-}
+  if(error)
 
-async function saveNewPassword(){
+    return message("authMessage",error.message);
 
- const password=document.getElementById("newPassword").value;
-
- if(password.length<6)return message("resetMessage","Use at least 6 characters.");
-
- const {error}=await db.auth.updateUser({password});
-
- if(error)return message("resetMessage",error.message);
-
- message("resetMessage","Password updated successfully. You can now sign in.","success");
+  message("authMessage","Password reset email sent. Check your inbox.","success");
 
 }
 
-async function changePassword(){
+async function saveNewPassword() {
 
- const password=prompt("Enter your new password (at least 6 characters):");
+  const password=document.getElementById("newPassword").value;
 
- if(!password)return;
+  if(password.length<6)
 
- if(password.length<6)return alert("Password must be at least 6 characters.");
+    return message("resetMessage","Use at least 6 characters.");
 
- const {error}=await db.auth.updateUser({password});
+  const {error}=await db.auth.updateUser({password});
 
- alert(error?error.message:"Password updated successfully.");
+  if(error)
 
-}
+    return message("resetMessage",error.message);
 
-async function startApp(){
-
- const {data,error}=await db.auth.getUser();
-
- if(error||!data.user){
-
-  show("authScreen");
-
-  return;
-
- }
-
- currentUser=data.user;
-
- document.getElementById("userEmail").textContent=currentUser.email||"";
-
- const {data:membership,error:memberError}=await db
-
-  .from("department_members")
-
-  .select("department_id,role,chief_access,departments(name)")
-
-  .eq("user_id",currentUser.id);
-
- if(memberError){
-
-  message("authMessage","Could not load department membership: "+memberError.message);
-
-  show("authScreen");
-
-  return;
-
- }
-
- if(membership&&membership.length){
-
-  currentDepartment=membership[0];
-
-  const deptName=currentDepartment.departments?.name||"your department";
-
-  document.getElementById("welcome").textContent="Welcome to "+deptName;
-
-  document.getElementById("departmentInfo").textContent="Role: "+currentDepartment.role;
-
-  show("dashboardScreen");
-
- }else{
-
-  currentDepartment=null;
-
-  show("departmentScreen");
-
- }
+  message("resetMessage","Password updated successfully.","success");
 
 }
 
-async function createDepartment(){
+async function changePassword() {
 
- const name=document.getElementById("departmentName").value.trim();
+  const password=prompt("Enter your new password (at least 6 characters):");
 
- if(!name)return message("departmentMessage","Enter a department name.");
+  if(!password) return;
 
- const {data,error}=await db.rpc("create_department_with_chief_code",{
+  if(password.length<6)
 
-  _name:name
+    return alert("Password must be at least 6 characters.");
 
- });
+  const {error}=await db.auth.updateUser({password});
 
- if(error)return message("departmentMessage",error.message);
-
- message("departmentMessage",
-
-  "Department created: "+data.department_name+
-
-  "\n\nGive this one-time Chief Code to your Fire Chief:\n"+
-
-  data.chief_code+
-
-  "\n\nIt expires in 30 days. Save it now.",
-
-  "success"
-
- );
+  alert(error ? error.message : "Password updated successfully.");
 
 }
 
-async function redeemChiefCode(){
+// LOAD ACCOUNT AND DEPARTMENT
 
- const code=document.getElementById("chiefCode").value.trim();
+async function startApp() {
 
- if(!code)return message("departmentMessage","Enter the Chief Code.");
+  const {data,error}=await db.auth.getUser();
 
- const {data,error}=await db.rpc("redeem_department_chief_code",{
+  if(error || !data.user) {
 
-  _code:code
+    show("authScreen");
 
- });
+    return;
 
- if(error)return message("departmentMessage",error.message);
+  }
 
- message("departmentMessage","Chief Code accepted. Department: "+data.department_name,"success");
+  currentUser=data.user;
 
- await startApp();
+  document.getElementById("userEmail").textContent=currentUser.email||"";
+
+  const {data:membership,error:memberError}=await db
+
+    .from("department_members")
+
+    .select("department_id,role,chief_access,departments(name)")
+
+    .eq("user_id",currentUser.id);
+
+  if(memberError) {
+
+    message("authMessage","Could not load department membership: "+memberError.message);
+
+    show("authScreen");
+
+    return;
+
+  }
+
+  if(membership && membership.length) {
+
+    currentDepartment=membership[0];
+
+    const deptName=currentDepartment.departments?.name||"Your Department";
+
+    document.getElementById("welcome").textContent=deptName;
+
+    document.getElementById("departmentInfo").textContent=
+
+      "ROLE: "+String(currentDepartment.role||"member").toUpperCase()
+
+      +" · "+(currentUser.email||"");
+
+    document.getElementById("topStatus").textContent="DEPARTMENT CONNECTED";
+
+    show("dashboardScreen");
+
+  } else {
+
+    currentDepartment=null;
+
+    document.getElementById("topStatus").textContent="DEPARTMENT SETUP";
+
+    show("departmentScreen");
+
+  }
 
 }
 
-function showModule(name){
+// CREATE DEPARTMENT
 
- document.getElementById("moduleTitle").textContent=name;
+async function createDepartment() {
 
- show("moduleScreen");
+  const name=document.getElementById("departmentName").value.trim();
+
+  if(!name)
+
+    return message("departmentMessage","Enter a department name.");
+
+  const {data,error}=await db.rpc(
+
+    "create_department_with_chief_code",
+
+    {_name:name}
+
+  );
+
+  if(error)
+
+    return message("departmentMessage",error.message);
+
+  message(
+
+    "departmentMessage",
+
+    "Department created: "+data.department_name+
+
+    "\n\nGive this one-time Chief Code to your Fire Chief:"+
+
+    "\n"+data.chief_code+
+
+    "\n\nIt expires in 30 days. Save it now.",
+
+    "success"
+
+  );
 
 }
 
-function backDashboard(){
+// REDEEM CHIEF CODE
 
- show("dashboardScreen");
+async function redeemChiefCode() {
 
-}
+  const code=document.getElementById("chiefCode").value.trim();
 
-async function logout(){
+  if(!code)
 
- await db.auth.signOut();
+    return message("departmentMessage","Enter the Chief Code.");
 
- currentUser=null;
+  const {data,error}=await db.rpc(
 
- currentDepartment=null;
+    "redeem_department_chief_code",
 
- show("authScreen");
+    {_code:code}
 
-}
+  );
 
-db.auth.onAuthStateChange((event,session)=>{
+  if(error)
 
- if(event==="PASSWORD_RECOVERY"){
+    return message("departmentMessage",error.message);
 
-  show("resetScreen");
+  message(
 
- }
+    "departmentMessage",
 
-});
+    "Chief Code accepted. Department: "+data.department_name,
 
-(async()=>{
+    "success"
 
- const {data,error}=await db.auth.getSession();
-
- if(error){
-
-  message("authMessage",error.message);
-
-  show("authScreen");
-
-  return;
-
- }
-
- if(data.session){
+  );
 
   await startApp();
 
- }else{
+}
+
+// MODULE NAVIGATION
+
+function showModule(name) {
+
+  document.getElementById("moduleTitle").textContent=name;
+
+  document.getElementById("modulePanelTitle").textContent=name;
+
+  const subtitles={
+
+    "Fire Runs":"Incident records and response documentation",
+
+    "Who Is Responding":"Member availability and response status",
+
+    "EMS Select":"EMS inventory and usage tracking",
+
+    "Apparatus":"Fleet information and readiness",
+
+    "Members":"Department roster and roles",
+
+    "Reports":"Department activity and reporting",
+
+    "Chief’s Section":"Restricted department administration"
+
+  };
+
+  const icons={
+
+    "Fire Runs":"✦",
+
+    "Who Is Responding":"◉",
+
+    "EMS Select":"✚",
+
+    "Apparatus":"▰",
+
+    "Members":"♙",
+
+    "Reports":"▥",
+
+    "Chief’s Section":"★"
+
+  };
+
+  document.getElementById("moduleSubtitle").textContent=
+
+    subtitles[name]||"Department workspace";
+
+  document.getElementById("moduleIcon").textContent=
+
+    icons[name]||"•";
+
+  show("moduleScreen");
+
+}
+
+function backDashboard() {
+
+  show("dashboardScreen");
+
+}
+
+// LOGOUT
+
+async function logout() {
+
+  await db.auth.signOut();
+
+  currentUser=null;
+
+  currentDepartment=null;
+
+  document.getElementById("topStatus").textContent="READY TO SERVE";
 
   show("authScreen");
 
- }
+}
+
+// PASSWORD RECOVERY EVENT
+
+db.auth.onAuthStateChange((event,session)=>{
+
+  if(event==="PASSWORD_RECOVERY") {
+
+    show("resetScreen");
+
+  }
+
+});
+
+// INITIAL APP LOAD
+
+(async()=>{
+
+  const {data,error}=await db.auth.getSession();
+
+  if(error) {
+
+    message("authMessage",error.message);
+
+    show("authScreen");
+
+    return;
+
+  }
+
+  if(data.session) {
+
+    await startApp();
+
+  } else {
+
+    show("authScreen");
+
+  }
 
 })();
 
@@ -494,3 +1398,4 @@ db.auth.onAuthStateChange((event,session)=>{
 </body>
 
 </html>
+
