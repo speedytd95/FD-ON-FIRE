@@ -43,3 +43,9 @@ USING (
   id = (SELECT auth.uid())
   OR (SELECT public.fd_can_view_profile(id))
 );
+
+-- The frontend uses Supabase Auth and does not require anonymous SQL table access.
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
