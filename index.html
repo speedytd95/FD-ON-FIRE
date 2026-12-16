@@ -228,9 +228,11 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <p class="small">Sign in or create your firefighter account.</p>
 
-    <div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" placeholder="name@department.com"></div>
+    <div class="field"><label>FULL NAME</label><input id="signupName" type="text" autocomplete="name" placeholder="Your first and last name"></div>
 
-    <div class="field"><label>PASSWORD</label><input id="password" type="password" placeholder="Enter password"></div>
+    <div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" autocomplete="email" placeholder="name@department.com"></div>
+
+    <div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="new-password" placeholder="Enter password"></div>
 
     <button class="btn" onclick="login()">Log In</button>
 
@@ -340,6 +342,9 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <div class="sectionhead" style="margin:0 0 8px"><h2>Account</h2><span id="userEmail"></span></div>
 
+    <div class="field"><label>YOUR FULL NAME</label><input id="profileFullName" type="text" autocomplete="name" placeholder="First and last name"></div>
+    <button class="btn secondary" onclick="saveMyProfile()">Save Name</button>
+    <p id="accountMessage" class="message"></p>
     <button class="btn secondary" onclick="changePassword()">Change Password</button>
 
     <button class="btn ghost" onclick="logout()">Log Out</button>
@@ -392,7 +397,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
 const SUPABASE_URL="https://pbhmvnqllaxowbodybkd.supabase.co";
 
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiaG12bnFsbGF4b2R5YmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTA4MDUsImV4cCI6MjExMjUyNjgwNX0.t5svyTsNQXXO4kC8ThGSvMh0bqau3ublUhT4jW2RgnA";
+const SUPABASE_KEY="sb_publishable_7QPtyUC6fTqZE6ua2eMAiA_QuZQKvvF";
 
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
@@ -517,12 +522,16 @@ async function login(){
 async function signup(){
 
   const c=credentials();
+  const full_name=el("signupName").value.trim();
 
+  if(!full_name)return msg("authMessage","Enter your full name.");
   if(!c.email||!c.password)return msg("authMessage","Enter an email and password.");
+  if(c.password.length<8)return msg("authMessage","Use a password with at least 8 characters.");
 
-  if(c.password.length<6)return msg("authMessage","Password must be at least 6 characters.");
-
-  const {data,error}=await db.auth.signUp(c);
+  const {data,error}=await db.auth.signUp({
+    ...c,
+    options:{data:{full_name}}
+  });
 
   if(error)return msg("authMessage",error.message);
 
@@ -535,14 +544,29 @@ async function signup(){
 async function forgotPassword(){
 
   const email=el("email").value.trim();
+  const button=document.querySelector('button[onclick="forgotPassword()"]');
 
-  if(!email)return msg("authMessage","Enter your email address first.");
+  if(!email){
+    msg("authMessage","Enter your email address above, then tap Forgot Password.");
+    el("email").focus();
+    return;
+  }
 
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(button){button.disabled=true;button.textContent="Sending reset email...";}
 
-  if(error)return msg("authMessage",error.message);
+  try{
+    const {error}=await db.auth.resetPasswordForEmail(email,{
+      redirectTo:location.origin+location.pathname
+    });
 
-  msg("authMessage","Password reset email sent. Check your inbox.","success");
+    if(error)throw error;
+
+    msg("authMessage","Password reset email sent. Check your inbox and spam folder.","success");
+  }catch(error){
+    msg("authMessage",error?.message||"Could not send the reset email. Please try again.");
+  }finally{
+    if(button){button.disabled=false;button.textContent="Forgot Password?";}
+  }
 
 }
 
@@ -585,6 +609,14 @@ async function startApp(){
   currentUser=data.user;
 
   el("userEmail").textContent=currentUser.email||"";
+
+  const {data:profile,error:profileError}=await db.from("profiles")
+    .select("full_name").eq("id",currentUser.id).maybeSingle();
+  if(profileError){
+    msg("authMessage","Could not load your profile: "+profileError.message);
+    show("authScreen");return;
+  }
+  if(el("profileFullName"))el("profileFullName").value=profile?.full_name||"";
 
   const {data:membership,error:memberError}=await db.from("department_members")
 
@@ -1434,6 +1466,16 @@ async function deleteChiefNote(id){
 
   }catch(error){showError(error);}
 
+}
+
+async function saveMyProfile(){
+  const full_name=el("profileFullName").value.trim();
+  if(!full_name)return msg("accountMessage","Enter your full name.");
+
+  const {error}=await db.from("profiles")
+    .update({full_name}).eq("id",currentUser.id);
+  if(error)return msg("accountMessage",error.message);
+  msg("accountMessage","Your name was saved.","success");
 }
 
 // LOGOUT AND RECOVERY
