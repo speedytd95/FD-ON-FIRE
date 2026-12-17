@@ -1442,67 +1442,98 @@ async function loadTrainingRecords(){
   let profiles=[];
   if(ids.length){
     const p=await db.from("profiles").select("id,full_name").in("id",ids);
-    if(p.error)throw p.error;profiles=p.data||[];
+    if(p.error)throw p.error;
+    profiles=p.data||[];
   }
   const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Department Member");
   const all=recordsResult.data||[];
   const mine=isChief()?all:all.filter(r=>r.user_id===currentUser.id);
   const hours=mine.reduce((sum,r)=>sum+Number(r.hours||0),0);
+  const imageUrls={};
+  await Promise.all(mine.map(async r=>{
+    if(!r.certificate_image_path)return;
+    const signed=await db.storage.from("fd-certificates").createSignedUrl(r.certificate_image_path,3600);
+    if(!signed.error&&signed.data?.signedUrl)imageUrls[r.id]=signed.data.signedUrl;
+  }));
   let html="";
   mine.forEach(r=>{
     const expired=r.expires_on&&new Date(r.expires_on+"T23:59:59")<new Date();
+    const daysLeft=r.expires_on?Math.ceil((new Date(r.expires_on+"T23:59:59")-new Date())/86400000):null;
+    const expiryLabel=expired?"EXPIRED":!r.expires_on?"NO EXPIRATION":daysLeft<=90?"EXPIRING SOON":"CURRENT";
+    const image=imageUrls[r.id]?'<p><a href="'+escapeHTML(imageUrls[r.id])+'" target="_blank" rel="noopener">View certificate image</a></p><img src="'+escapeHTML(imageUrls[r.id])+'" alt="Certificate image" style="display:block;max-width:180px;max-height:140px;object-fit:contain;border-radius:8px;margin-top:8px">':"";
     html+=`<div class="record">
       <div class="rowline"><h3>${escapeHTML(r.course_name)}</h3>
-      <span class="pill ${expired?"bad":r.expires_on?"good":""}">${expired?"EXPIRED":r.expires_on?"CURRENT":"NO EXPIRATION"}</span></div>
+      <span class="pill ${expired?"bad":daysLeft!==null&&daysLeft<=90?"bad":r.expires_on?"good":""}">${expiryLabel}</span></div>
       <p>${escapeHTML(names[r.user_id]||"Department Member")} · ${escapeHTML(r.hours)} training hours</p>
-      <p>Completed: ${escapeHTML(r.completed_on)} · Expires: ${escapeHTML(r.expires_on||"Not applicable")}</p>
-      ${r.certificate_number?'<p>Certificate: '+escapeHTML(r.certificate_number)+'</p>':""}
+      <p>Start / issue date: ${escapeHTML(r.completed_on||"Not recorded")} · Expires: ${escapeHTML(r.expires_on||"No expiration")}</p>
+      ${r.certificate_number?'<p>Certificate number: '+escapeHTML(r.certificate_number)+'</p>':""}
       ${r.notes?'<p>'+escapeHTML(r.notes)+'</p>':""}
+      ${image}
       ${isChief()?'<button class="btn danger" onclick="deleteTrainingRecord(\''+r.id+'\')">Delete Record</button>':""}
     </div>`;
   });
-  if(!html)html=noRecords("No training records are listed for this view yet.");
+  if(!html)html=noRecords("No training or certification records are listed for this view yet.");
   const memberOptions=members.map(m=>'<option value="'+escapeHTML(m.user_id)+'">'+escapeHTML(names[m.user_id]||"Department Member")+'</option>').join("");
   const addForm=modulePanel("Add Training / Certification",`
     ${isChief()?selectField("trainingMember","MEMBER",memberOptions):'<p class="small">This record will be added to your own training history.</p>'}
-    ${inputField("trainingCourse","COURSE / CERTIFICATION","CPR, EMT, Firefighter I...")}
-    ${inputField("trainingDate","DATE COMPLETED","", "date")}
+    ${inputField("trainingCourse","CERTIFICATION / COURSE NAME","CPR, EMT, Firefighter I...")}
+    ${inputField("trainingDate","START / ISSUE DATE","","date")}
     ${inputField("trainingHours","TRAINING HOURS","0","number")}
     ${inputField("trainingExpiry","EXPIRATION DATE (IF APPLICABLE)","","date")}
     ${inputField("trainingCert","CERTIFICATE NUMBER (OPTIONAL)","")}
+    <div class="field"><label>CERTIFICATE PICTURE (OPTIONAL)</label><input id="trainingImage" type="file" accept="image/jpeg,image/png,image/webp"><small class="small">JPG, PNG, or WebP · Maximum 5 MB</small></div>
     ${textArea("trainingNotes","NOTES","")}
-    <button class="btn" onclick="saveTrainingRecord()">Save Training Record</button>
+    <button class="btn" onclick="saveTrainingRecord()">Save Certification</button>
   `);
+  const expiring=mine.filter(r=>r.expires_on&&new Date(r.expires_on+"T23:59:59")>=new Date()&&new Date(r.expires_on+"T00:00:00")<=new Date(Date.now()+90*86400000)).length;
   setModuleContent(modulePanel("Training Summary",`
-    <div class="quickstats"><div class="stat"><b>${mine.length}</b><span>RECORDS</span></div><div class="stat"><b>${hours.toFixed(1)}</b><span>TRAINING HOURS</span></div></div>
-    <p class="small">${isChief()?"Showing department training records.":"Showing your personal training records."}</p>
-  `)+addForm+modulePanel("Training Records",html));
+    <div class="quickstats"><div class="stat"><b>${mine.length}</b><span>RECORDS</span></div><div class="stat"><b>${hours.toFixed(1)}</b><span>TRAINING HOURS</span></div><div class="stat"><b>${expiring}</b><span>EXPIRING IN 90 DAYS</span></div></div>
+    <p class="small">${isChief()?"Showing department training and certification records.":"Showing your personal training and certification records."} The Chief can review department-wide expiration dates.</p>
+  `)+addForm+modulePanel("Training & Certification Records",html));
 }
 async function saveTrainingRecord(){
+  let uploadedPath=null;
   try{
     const course_name=el("trainingCourse").value.trim();
-    if(!course_name)return msg("moduleMessage","Enter the course or certification name.");
+    if(!course_name)return msg("moduleMessage","Enter the certification or course name.");
     const hours=Number(el("trainingHours").value||0);
     if(!Number.isFinite(hours)||hours<0)return msg("moduleMessage","Enter valid training hours.");
     const user_id=isChief()?el("trainingMember").value:currentUser.id;
+    const file=el("trainingImage").files?.[0];
+    if(file){
+      const allowed=["image/jpeg","image/png","image/webp"];
+      if(!allowed.includes(file.type))return msg("moduleMessage","Use a JPG, PNG, or WebP image.");
+      if(file.size>5*1024*1024)return msg("moduleMessage","Certificate images must be 5 MB or smaller.");
+      const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      uploadedPath=deptId()+"/"+user_id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
+      const upload=await db.storage.from("fd-certificates").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+      if(upload.error)throw upload.error;
+    }
     const {error}=await db.from("fd_training_records").insert({
       department_id:deptId(),user_id,course_name,
       completed_on:el("trainingDate").value||new Date().toISOString().slice(0,10),
       hours,expires_on:el("trainingExpiry").value||null,
       certificate_number:el("trainingCert").value.trim()||null,
+      certificate_image_path:uploadedPath,
       notes:el("trainingNotes").value.trim()||null,created_by:currentUser.id
     });
     if(error)throw error;
-    msg("moduleMessage","Training record saved.","success");
+    msg("moduleMessage","Certification record saved.","success");
     await loadTrainingRecords();
-  }catch(error){showError(error);}
+  }catch(error){
+    if(uploadedPath)await db.storage.from("fd-certificates").remove([uploadedPath]);
+    showError(error);
+  }
 }
 async function deleteTrainingRecord(id){
-  if(!isChief()||!confirm("Delete this training record?"))return;
+  if(!isChief()||!confirm("Delete this training or certification record?"))return;
   try{
-    const {error}=await db.from("fd_training_records").delete().eq("id",id).eq("department_id",deptId());
+    const {data,error}=await db.from("fd_training_records").select("certificate_image_path").eq("id",id).eq("department_id",deptId()).maybeSingle();
     if(error)throw error;
-    msg("moduleMessage","Training record deleted.","success");
+    const removed=await db.from("fd_training_records").delete().eq("id",id).eq("department_id",deptId());
+    if(removed.error)throw removed.error;
+    if(data?.certificate_image_path)await db.storage.from("fd-certificates").remove([data.certificate_image_path]);
+    msg("moduleMessage","Certification record deleted.","success");
     await loadTrainingRecords();
   }catch(error){showError(error);}
 }
