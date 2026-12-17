@@ -140,6 +140,18 @@ input:focus,select:focus,textarea:focus{border-color:#e34a50;box-shadow:0 0 0 3p
 
 .notice{border:1px solid #725c2b;background:#332a17;color:#f2d58f;padding:12px;border-radius:11px;font-size:12px;line-height:1.5;margin:12px 0}
 
+.slide-in-page{animation:fdSlideIn .28s ease-out both}
+
+@keyframes fdSlideIn{from{transform:translateX(35px);opacity:.55}to{transform:translateX(0);opacity:1}}
+
+.message-card{border:1px solid #394653;border-left:4px solid var(--red);border-radius:14px;background:#101820;padding:16px;margin:12px 0}
+
+.message-card h3{margin:0 0 8px;font-size:16px}
+
+.message-card p{white-space:pre-line;line-height:1.55;font-size:14px}
+
+.message-date{font-size:11px;color:var(--muted)}
+
 .message{white-space:pre-line;font-size:13px;line-height:1.5;margin-top:12px}
 
 .error{color:#ff9297}.success{color:#8ee0a4}
@@ -306,6 +318,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <p id="departmentInfo">Your department workspace</p>
 
+    <button class="btn secondary" style="margin-top:14px" onclick="openMessagesPage()">▤ &nbsp; DEPARTMENT MESSAGES &nbsp; →</button>
+
     <div class="quickstats">
 
       <div class="stat"><b id="statRuns">—</b><span>FIRE &amp; EMS RUNS</span></div>
@@ -357,6 +371,16 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
   </div>
 
+</section>
+
+<section id="messagesScreen" class="hidden slide-in-page">
+  <div class="hero">
+    <div class="eyebrow">Department communication</div>
+    <h1>Department Messages</h1>
+    <p class="small">Daily reminders and important updates from your Chief.</p>
+  </div>
+  <div id="messagesContent"></div>
+  <button class="btn secondary" onclick="closeMessagesPage()">← Back to Dashboard</button>
 </section>
 
 <section id="moduleScreen" class="hidden">
@@ -445,13 +469,13 @@ function isChief(){
 
 function show(id){
 
-  ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen"]
+  ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen","messagesScreen"]
 
     .forEach(x=>el(x).classList.add("hidden"));
 
   el(id).classList.remove("hidden");
 
-  el("bottomNav").classList.toggle("hidden",id!=="dashboardScreen"&&id!=="moduleScreen");
+  el("bottomNav").classList.toggle("hidden",id!=="dashboardScreen"&&id!=="moduleScreen"&&id!=="messagesScreen");
 
 }
 
@@ -797,6 +821,64 @@ async function showModule(name){
 }
 
 function backDashboard(){show("dashboardScreen");loadDashboardStats();}
+
+async function openMessagesPage(){
+  if(!currentUser||!deptId())return;
+  show("messagesScreen");
+  el("messagesContent").innerHTML=modulePanel("Loading messages","Please wait...");
+  try{await loadMessagesPage();}
+  catch(error){el("messagesContent").innerHTML=modulePanel("Unable to load messages",'<p class="error">'+escapeHTML(error.message)+'</p>');}
+}
+
+function closeMessagesPage(){show("dashboardScreen");}
+
+async function loadMessagesPage(){
+  const {data,error}=await db.from("fd_announcements").select("*")
+    .eq("department_id",deptId())
+    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
+    .order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(50);
+  if(error)throw error;
+  let cards="";
+  (data||[]).forEach(item=>{
+    cards+=`<article class="message-card">
+      <div class="rowline"><h3>${escapeHTML(item.title)}</h3>${item.pinned?'<span class="pill good">PINNED</span>':""}</div>
+      <p>${escapeHTML(item.body)}</p>
+      <div class="message-date">Posted ${escapeHTML(dateText(item.created_at))}</div>
+      ${isChief()?'<button class="btn danger" onclick="deleteMessagePagePost(\''+item.id+'\')">Delete Message</button>':""}
+    </article>`;
+  });
+  if(!cards)cards=noRecords("No department messages have been posted yet.");
+  const composer=isChief()?modulePanel("Post a Daily Reminder",`
+    ${textArea("dailyMessageBody","MESSAGE TO THE DEPARTMENT","Enter today's reminder or important message...")}
+    ${inputField("dailyMessageExpiry","OPTIONAL EXPIRATION DATE","","date")}
+    <button class="btn" onclick="publishDailyMessage()">Publish Daily Message</button>
+  `):"";
+  el("messagesContent").innerHTML=composer+modulePanel("Latest Department Messages",cards);
+}
+
+async function publishDailyMessage(){
+  try{
+    const body=el("dailyMessageBody").value.trim();
+    if(!body)return alert("Enter a message before publishing.");
+    const date=el("dailyMessageExpiry").value;
+    const expires_at=date?new Date(date+"T23:59:59").toISOString():null;
+    const {error}=await db.from("fd_announcements").insert({
+      department_id:deptId(),title:"Daily Reminder",body,created_by:currentUser.id,
+      pinned:true,expires_at
+    });
+    if(error)throw error;
+    await loadMessagesPage();
+  }catch(error){alert(error.message||"Could not publish the message.");}
+}
+
+async function deleteMessagePagePost(id){
+  if(!isChief()||!confirm("Delete this department message?"))return;
+  try{
+    const {error}=await db.from("fd_announcements").delete().eq("id",id).eq("department_id",deptId());
+    if(error)throw error;
+    await loadMessagesPage();
+  }catch(error){alert(error.message||"Could not delete the message.");}
+}
 
 // FIRE RUNS
 
