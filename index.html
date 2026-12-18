@@ -356,6 +356,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Chief’s Section')"><span class="tileicon">★</span><span><strong>Chief’s Section</strong><small>Restricted department controls</small></span></button>
 
+    <button class="tile" onclick="showModule('Department Treasury')"><span class="tileicon">＄</span><span><strong>Department Treasury</strong><small>Restricted financial records</small></span></button>
+
   </div>
 
   <div class="panel">
@@ -464,6 +466,12 @@ function isChief(){
   return ["chief","assistant_chief"].includes(currentDepartment?.role)
 
     || currentDepartment?.chief_access===true;
+
+}
+
+function isTreasurer(){
+
+  return isChief() || currentDepartment?.treasurer_access===true;
 
 }
 
@@ -650,7 +658,7 @@ async function startApp(){
 
   const {data:membership,error:memberError}=await db.from("department_members")
 
-    .select("department_id,role,chief_access,departments(name)")
+    .select("department_id,role,chief_access,treasurer_access,departments(name)")
 
     .eq("user_id",currentUser.id);
 
@@ -781,6 +789,8 @@ async function showModule(name){
 
     "Chief’s Section":"Restricted department administration",
 
+    "Department Treasury":"Department financial records and transaction ledger",
+
 
   };
 
@@ -810,6 +820,8 @@ async function showModule(name){
     else if(name==="Reports")await loadReports();
 
     else if(name==="Chief’s Section")await loadChiefSection();
+
+    else if(name==="Department Treasury")await loadTreasurerSection();
 
 
   }catch(error){
@@ -1712,8 +1724,15 @@ async function loadChiefSection(){
     modulePanel("Department Permissions",`
       <p class="small">Apparatus and EMS inventory management are currently limited to Chief-level access in the database policies.</p>
       <p class="small">Member role editing and individual permission controls still need to be built and tested.</p>
+    `)+
+    modulePanel("Department Treasurer Access",`
+      <p class="small">Generate a separate, single-use Treasurer Access Code for an existing department member. You can generate as many separate codes as you need. Each code expires after 7 days and does not replace earlier unused codes.</p>
+      <button class="btn" onclick="generateTreasurerCode()">Generate Treasurer Access Code</button>
+      <div id="treasurerCodeResult" class="message"></div>
+      <div id="treasurerRoster" class="small">Loading treasurer access...</div>
     `)
   );
+  await loadTreasurerRoster();
 }
 
 async function generateChiefHandoverCode(){
@@ -1727,6 +1746,129 @@ async function generateChiefHandoverCode(){
     const result=el("handoverCodeResult");
     result.className="message success";
     result.textContent="CHIEF HANDOVER CODE: "+data.code+"\nExpires: "+dateText(data.expires_at)+"\nGive this code directly to the incoming chief. It can only be used once.";
+  }catch(error){showError(error);}
+}
+
+
+async function generateTreasurerCode(){
+  if(currentDepartment?.role!=="chief"){
+    return msg("moduleMessage","Only the current Fire Chief can generate Treasurer Access Codes.");
+  }
+  try{
+    const {data,error}=await db.rpc("create_treasurer_access_code",{_department_id:deptId()});
+    if(error)throw error;
+    const result=el("treasurerCodeResult");
+    result.className="message success";
+    result.textContent="TREASURER ACCESS CODE: "+data.code+"\nExpires: "+dateText(data.expires_at)+"\nThis code can be redeemed once by an existing department member. Generate another code whenever you need to authorize another treasurer.";
+  }catch(error){showError(error);}
+}
+
+async function loadTreasurerRoster(){
+  const target=el("treasurerRoster");
+  if(!target)return;
+  const {data,error}=await db.from("department_members")
+    .select("user_id,treasurer_access")
+    .eq("department_id",deptId()).eq("treasurer_access",true);
+  if(error){target.textContent="Could not load Treasurer access: "+error.message;return;}
+  const ids=(data||[]).map(x=>x.user_id);
+  if(!ids.length){target.innerHTML="<p>No treasurers have been authorized yet.</p>";return;}
+  const profiles=await db.from("profiles").select("id,full_name").in("id",ids);
+  if(profiles.error){target.textContent=profiles.error.message;return;}
+  const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.full_name||"Department Member");
+  target.innerHTML="<h3>Authorized Treasurers</h3>"+data.map(m=>
+    '<div class="record"><div class="rowline"><b>'+escapeHTML(names[m.user_id]||"Department Member")+'</b><button class="btn danger" style="width:auto" onclick="revokeTreasurer(\''+m.user_id+'\')">Revoke</button></div></div>'
+  ).join("");
+}
+
+async function revokeTreasurer(userId){
+  if(!isChief()||!confirm("Remove this member's Department Treasury access?"))return;
+  try{
+    const {error}=await db.rpc("revoke_treasurer_access",{_department_id:deptId(),_user_id:userId});
+    if(error)throw error;
+    await loadTreasurerRoster();
+    msg("moduleMessage","Treasurer access revoked.","success");
+  }catch(error){showError(error);}
+}
+
+async function loadTreasurerSection(){
+  if(!isTreasurer()){
+    setModuleContent(modulePanel("Restricted Treasury Access",`
+      <p class="small">The Department Treasury is private. Enter the one-time access code provided by your Fire Chief. You must already have an account in this department.</p>
+      ${inputField("treasurerAccessCode","TREASURER ACCESS CODE","Enter code from your Chief")}
+      <button class="btn" onclick="redeemTreasurerCode()">Redeem Treasurer Code</button>
+      <p class="notice">Your code is separate from the Chief's Code. It grants access only to this department's Treasury.</p>
+    `));
+    return;
+  }
+
+  const {data,error}=await db.from("fd_treasury_entries").select("*")
+    .eq("department_id",deptId()).order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(200);
+  if(error)throw error;
+  const entries=data||[];
+  const income=entries.filter(x=>x.entry_type==="income").reduce((s,x)=>s+Number(x.amount),0);
+  const expenses=entries.filter(x=>x.entry_type==="expense").reduce((s,x)=>s+Number(x.amount),0);
+  const money=n=>Number(n||0).toLocaleString("en-US",{style:"currency",currency:"USD"});
+  let history="";
+  entries.forEach(item=>{
+    history+=`<div class="record">
+      <div class="rowline"><h3>${escapeHTML(item.description)}</h3><span class="pill ${item.entry_type==="income"?"good":"bad"}">${item.entry_type==="income"?"INCOME":"EXPENSE"}</span></div>
+      <p><b>${money(item.amount)}</b> · ${escapeHTML(item.category)} · ${escapeHTML(item.transaction_date)}</p>
+      ${item.reference_number?'<p>Reference: '+escapeHTML(item.reference_number)+'</p>':""}
+    </div>`;
+  });
+  if(!history)history=noRecords("No financial transactions have been entered yet.");
+  setModuleContent(
+    modulePanel("Treasury Overview",`
+      <div class="quickstats">
+        <div class="stat"><b>${money(income)}</b><span>INCOME RECORDED</span></div>
+        <div class="stat"><b>${money(expenses)}</b><span>EXPENSES RECORDED</span></div>
+        <div class="stat"><b>${money(income-expenses)}</b><span>NET RECORDED</span></div>
+      </div>
+      <p class="small">Totals reflect the latest 200 entries shown in this ledger. This is a recordkeeping tool, not a bank balance.</p>
+    `)+
+    modulePanel("Record a Transaction",`
+      ${selectField("treasuryType","TRANSACTION TYPE",'<option value="income">Income / Deposit</option><option value="expense">Expense / Withdrawal</option>')}
+      ${inputField("treasuryAmount","AMOUNT (USD)","0.00","number")}
+      ${inputField("treasuryCategory","CATEGORY","Fundraiser, donation, equipment, utilities...")}
+      ${inputField("treasuryDescription","DESCRIPTION","What was the transaction for?")}
+      ${inputField("treasuryDate","TRANSACTION DATE",new Date().toISOString().slice(0,10),"date")}
+      ${inputField("treasuryReference","REFERENCE / CHECK NUMBER (OPTIONAL)","Optional")}
+      <button class="btn" onclick="saveTreasuryEntry()">Save Transaction</button>
+    `)+
+    modulePanel("Transaction History",history)
+  );
+}
+
+async function redeemTreasurerCode(){
+  const code=el("treasurerAccessCode")?.value.trim();
+  if(!code)return msg("moduleMessage","Enter the Treasurer Access Code.");
+  try{
+    const {data,error}=await db.rpc("redeem_treasurer_access_code",{_code:code});
+    if(error)throw error;
+    msg("moduleMessage","Treasurer access granted for "+data.department_name+".","success");
+    await startApp();
+    await showModule("Department Treasury");
+  }catch(error){showError(error);}
+}
+
+async function saveTreasuryEntry(){
+  try{
+    const amount=Number(el("treasuryAmount").value);
+    const category=el("treasuryCategory").value.trim();
+    const description=el("treasuryDescription").value.trim();
+    const transaction_date=el("treasuryDate").value;
+    if(!Number.isFinite(amount)||amount<=0)return msg("moduleMessage","Enter an amount greater than zero.");
+    if(!category||!description||!transaction_date)return msg("moduleMessage","Enter the category, description, and transaction date.");
+    const {error}=await db.from("fd_treasury_entries").insert({
+      department_id:deptId(),
+      entry_type:el("treasuryType").value,
+      amount,category,description,transaction_date,
+      reference_number:el("treasuryReference").value.trim()||null,
+      created_by:currentUser.id
+    });
+    if(error)throw error;
+    msg("moduleMessage","Treasury transaction saved.","success");
+    await loadTreasurerSection();
   }catch(error){showError(error);}
 }
 
