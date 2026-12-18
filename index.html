@@ -365,7 +365,10 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <div class="sectionhead" style="margin:0 0 8px"><h2>Account</h2><span id="userEmail"></span></div>
 
     <div class="field"><label>YOUR FULL NAME</label><input id="profileFullName" type="text" autocomplete="name" placeholder="First and last name"></div>
-    <button class="btn secondary" onclick="saveMyProfile()">Save Name</button>
+    <div class="field"><label>FIREFIGHTER NUMBER</label><input id="profileFirefighterNumber" type="text" inputmode="numeric" placeholder="Your department firefighter number"></div>
+    <div class="field"><label>PHONE NUMBER</label><input id="profilePhoneNumber" type="tel" autocomplete="tel" placeholder="Your phone number"></div>
+    <p class="small">Your firefighter number and phone number will be visible to signed-in members of your department in the Department Directory.</p>
+    <button class="btn secondary" onclick="saveMyProfile()">Save My Directory Information</button>
     <p id="accountMessage" class="message"></p>
     <button class="btn secondary" onclick="changePassword()">Change Password</button>
 
@@ -655,6 +658,11 @@ async function startApp(){
     show("authScreen");return;
   }
   if(el("profileFullName"))el("profileFullName").value=profile?.full_name||"";
+  const {data:myDirectory,error:directoryError}=await db.from("fd_member_directory")
+    .select("firefighter_number,phone_number").eq("department_id",membershipDepartmentId()).eq("user_id",currentUser.id).maybeSingle();
+  if(directoryError){msg("accountMessage","Could not load directory details: "+directoryError.message);return;}
+  if(el("profileFirefighterNumber"))el("profileFirefighterNumber").value=myDirectory?.firefighter_number||"";
+  if(el("profilePhoneNumber"))el("profilePhoneNumber").value=myDirectory?.phone_number||"";
 
   const {data:membership,error:memberError}=await db.from("department_members")
 
@@ -783,7 +791,7 @@ async function showModule(name){
 
     "Apparatus":"Fleet information and readiness",
 
-    "Members":"Department roster",
+    "Members":"Department phone directory and roster",
 
     "Reports":"Department activity and reporting",
 
@@ -1387,31 +1395,29 @@ async function loadMembers(){
   }
 
   const names={};
-
   profiles.forEach(p=>names[p.id]=p.full_name||"Name not entered");
+  const {data:directory,error:directoryError}=await db.from("fd_member_directory")
+    .select("user_id,firefighter_number,phone_number")
+    .eq("department_id",deptId());
+  if(directoryError)throw directoryError;
+  const directoryByUser={};
+  (directory||[]).forEach(item=>directoryByUser[item.user_id]=item);
 
   let html="";
-
   (data||[]).forEach(m=>{
-
+    const contact=directoryByUser[m.user_id]||{};
+    const dial=String(contact.phone_number||"").replace(/[^0-9+]/g,"");
     html+=`<div class="record">
-
       <h3>${escapeHTML(names[m.user_id]||"Department Member")}</h3>
-
+      <p><b>Firefighter Number:</b> ${escapeHTML(contact.firefighter_number||"Not provided")}</p>
+      <p><b>Phone:</b> ${contact.phone_number?'<a href="tel:'+escapeHTML(dial)+'">'+escapeHTML(contact.phone_number)+'</a>':"Not provided"}</p>
       <p>Role: ${escapeHTML(m.role||"member")}</p>
-
-      <p>Joined: ${escapeHTML(dateText(m.joined_at))}</p>
-
       ${m.chief_access?'<span class="pill good">Chief access granted</span>':""}
       ${m.treasurer_access?'<span class="pill good">Treasurer access granted</span>':""}
-
     </div>`;
-
   });
-
   if(!html)html=noRecords("No department members found.");
-
-  setModuleContent(modulePanel("Department Roster",html));
+  setModuleContent(modulePanel("Department Phone Directory",'<p class="small">Visible only to signed-in members of this department. Members can add or update their own contact details from the Account section on the dashboard.</p>'+html));
 
 }
 
@@ -1942,12 +1948,20 @@ async function deleteChiefNote(id){
 
 async function saveMyProfile(){
   const full_name=el("profileFullName").value.trim();
+  const firefighter_number=el("profileFirefighterNumber").value.trim();
+  const phone_number=el("profilePhoneNumber").value.trim();
   if(!full_name)return msg("accountMessage","Enter your full name.");
+  if(!firefighter_number)return msg("accountMessage","Enter your firefighter number.");
+  if(!phone_number)return msg("accountMessage","Enter your phone number.");
 
-  const {error}=await db.from("profiles")
+  const {error:profileError}=await db.from("profiles")
     .update({full_name}).eq("id",currentUser.id);
-  if(error)return msg("accountMessage",error.message);
-  msg("accountMessage","Your name was saved.","success");
+  if(profileError)return msg("accountMessage",profileError.message);
+  const {error:directoryError}=await db.from("fd_member_directory").upsert({
+    department_id:deptId(),user_id:currentUser.id,firefighter_number,phone_number,updated_at:new Date().toISOString()
+  },{onConflict:"department_id,user_id"});
+  if(directoryError)return msg("accountMessage",directoryError.message);
+  msg("accountMessage","Your name, firefighter number, and phone number were saved.","success");
 }
 
 // LOGOUT AND RECOVERY
