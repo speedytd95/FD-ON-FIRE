@@ -1831,7 +1831,7 @@ async function loadTreasurerSection(){
       ${inputField("treasuryAmount","AMOUNT (USD)","0.00","number")}
       ${inputField("treasuryCategory","CATEGORY","Fundraiser, donation, equipment, utilities...")}
       ${inputField("treasuryDescription","DESCRIPTION","What was the transaction for?")}
-      ${inputField("treasuryDate","TRANSACTION DATE",new Date().toISOString().slice(0,10),"date")}
+      <div class="field"><label>TRANSACTION DATE</label><input id="treasuryDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
       ${inputField("treasuryReference","REFERENCE / CHECK NUMBER (OPTIONAL)","Optional")}
       <button class="btn" onclick="saveTreasuryEntry()">Save Transaction</button>
     `)+
