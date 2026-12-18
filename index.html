@@ -680,7 +680,7 @@ async function startApp(){
 
     el("departmentInfo").textContent=
 
-      "ROLE: "+String(currentDepartment.role||"member").toUpperCase()+" · "+(currentUser.email||"");
+      "ROLE: "+(currentDepartment.treasurer_access?"TREASURER":String(currentDepartment.role||"member").toUpperCase())+" · "+(currentUser.email||"");
 
     el("topStatus").textContent="DEPARTMENT CONNECTED";
 
@@ -1366,7 +1366,7 @@ async function loadMembers(){
 
   const {data,error}=await db.from("department_members")
 
-    .select("user_id,role,chief_access,joined_at")
+    .select("user_id,role,chief_access,treasurer_access,joined_at")
 
     .eq("department_id",deptId()).order("joined_at");
 
@@ -1403,6 +1403,7 @@ async function loadMembers(){
       <p>Joined: ${escapeHTML(dateText(m.joined_at))}</p>
 
       ${m.chief_access?'<span class="pill good">Chief access granted</span>':""}
+      ${m.treasurer_access?'<span class="pill good">Treasurer access granted</span>':""}
 
     </div>`;
 
