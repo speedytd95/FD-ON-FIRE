@@ -239,6 +239,23 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 .grid .tile:nth-child(11){background-image:url("https://lexipol.brightspotcdn.com/dims4/default/b4d1bdd/2147483647/strip/false/crop/1200x893%2B0%2B0/resize/1200x893%21/quality/90/?url=https%3A%2F%2Fk1-prod-lexipol.s3.us-east-2.amazonaws.com/brightspot/9b/55/a09b209f6e5bc4fcd95360484367/xf1helmets-2580x1920-article-no-text.png") !important}
 .grid .tile:nth-child(12){background-image:url("https://cdn.displate.com/artwork/1200x857/2025-12-17/042f6f79-ca0b-4811-b1df-622c2c75943e.jpg") !important}
 
+
+/* Option 3 header treatment — emblem, connected status, calendar control */
+.topbar{background:linear-gradient(180deg,#050607,#090a0c)!important;border-bottom:2px solid #a81720!important;box-shadow:0 5px 22px #000b,0 2px 0 #e3262e55!important}
+.topinner{max-width:1100px!important;min-height:104px;padding:12px 18px!important;gap:12px}
+.brand{gap:14px!important;min-width:0}
+.brandmark{flex:0 0 auto;width:72px!important;height:72px!important;border:3px solid #f0444c!important;border-radius:50%!important;outline:2px solid #7d151d;outline-offset:3px;background:radial-gradient(circle at 50% 42%,#3a4149,#11151a 58%,#050607)!important;color:#f4f4f4!important;display:grid!important;place-items:center;font-family:Georgia,serif!important;font-size:29px!important;font-weight:950!important;text-shadow:0 2px 3px #000,0 0 8px #fff7;box-shadow:0 0 14px #e3262e88,inset 0 0 0 3px #d9a14a55!important}
+.brandname{font-size:clamp(22px,4.8vw,39px)!important;line-height:1!important;letter-spacing:1px!important;color:#f4f4f4!important;text-shadow:0 2px 5px #000,0 0 8px #ffffff22;white-space:nowrap}
+.brandname span{color:#ef252e!important;font-style:italic;text-shadow:0 0 12px #e3262e66}
+.brandtag{color:#d4d7dc!important;font-size:clamp(8px,1.5vw,12px)!important;font-weight:800;letter-spacing:3px!important;margin-top:7px!important}
+.topright{margin-left:auto;color:#43dc68!important;font-size:clamp(9px,1.5vw,14px)!important;font-weight:900;letter-spacing:.5px;text-transform:uppercase;max-width:155px;text-align:center}
+.topright:before{content:"●";color:#19e34e;font-size:15px;margin-right:7px;text-shadow:0 0 9px #16e94d}
+.calendar-anchor{flex:0 0 auto}
+.calendar-toggle{width:72px;height:72px;display:grid!important;place-items:center;padding:0!important;border:2px solid #e3262e!important;border-radius:22px!important;background:linear-gradient(145deg,#17191d,#050607)!important;color:#fff!important;font-size:0!important;box-shadow:0 0 13px #e3262e22,inset 0 0 0 1px #ffffff12}
+.calendar-toggle:before{content:"▦";font-size:43px;line-height:1;color:#f2f2f2;text-shadow:0 2px 4px #000}
+@media(max-width:520px){.topinner{min-height:88px;padding:10px 12px!important;gap:8px}.brand{gap:10px!important}.brandmark{width:55px!important;height:55px!important;font-size:23px!important}.brandname{font-size:clamp(19px,5vw,27px)!important;letter-spacing:.3px!important}.brandtag{font-size:7px!important;letter-spacing:1.8px!important}.topright{max-width:92px;font-size:8px!important;line-height:1.25}.topright:before{font-size:10px;margin-right:3px}.calendar-toggle{width:54px;height:54px;border-radius:16px!important}.calendar-toggle:before{font-size:32px}}
+@media(max-width:370px){.topright{display:none}.topinner{justify-content:space-between}}
+
 /* FD ON FIRE — match supplied two-column Option 3 reference */
 .grid{
   display:grid !important;
