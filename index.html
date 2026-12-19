@@ -282,7 +282,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <h1>Set up your department</h1>
 
-    <p class="small">Create a department and generate a one-time Chief Code, or enter a code you received.</p>
+    <p class="small">Create a department, join an existing department with its Join Code, or redeem a one-time Chief Code.</p>
 
   </div>
 
@@ -302,6 +302,13 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="btn secondary" onclick="redeemChiefCode()">Redeem Chief Code</button>
 
+    <hr>
+
+    <h2>Join an Existing Department</h2>
+    <p class="small">Create your account first, then enter the Join Code provided by your Fire Chief. You will join as a firefighter.</p>
+    <div class="field"><label>DEPARTMENT JOIN CODE</label><input id="departmentJoinCode" placeholder="Enter department join code" autocomplete="off"></div>
+    <button class="btn" onclick="redeemDepartmentJoinCode()">Join Department</button>
+    <p id="departmentJoinMessage" class="message"></p>
     <p id="departmentMessage" class="message"></p>
 
   </div>
@@ -748,6 +755,23 @@ async function redeemChiefCode(){
 
   await startApp();
 
+}
+
+async function redeemDepartmentJoinCode(){
+  const code=el("departmentJoinCode").value.trim();
+  if(!code)return msg("departmentJoinMessage","Enter the Department Join Code.");
+  const button=document.querySelector('button[onclick="redeemDepartmentJoinCode()"]');
+  if(button){button.disabled=true;button.textContent="Joining department...";}
+  try{
+    const {data,error}=await db.rpc("redeem_department_join_code",{_code:code});
+    if(error)throw error;
+    msg("departmentJoinMessage","You joined "+data.department_name+". Your account is now a department firefighter.","success");
+    await startApp();
+  }catch(error){
+    msg("departmentJoinMessage",error.message||"Could not join department.");
+  }finally{
+    if(button){button.disabled=false;button.textContent="Join Department";}
+  }
 }
 
 // DASHBOARD COUNTS
@@ -1736,6 +1760,11 @@ async function loadChiefSection(){
       <div id="handoverCodeResult" class="message"></div>
       <p class="notice">When the incoming chief redeems the code, your Chief access is removed and their account becomes the Chief. Only share this code with the incoming chief.</p>
     `)+
+    modulePanel("Department Join Code",`
+      <p class="small">Generate a code for firefighters to create their own accounts and join this department. The code can be reused by multiple members. Generating a new code replaces the previous code.</p>
+      <button class="btn" onclick="generateDepartmentJoinCode()">Generate Department Join Code</button>
+      <div id="departmentJoinCodeResult" class="message"></div>
+    `)+
     modulePanel("Firefighter Management Access",`
       <p class="small">Choose exactly which department members can open the Firefighter Management Center. The current Fire Chief always keeps access. Changes are enforced by Supabase.</p>
       <div id="firefighterManagementAccessRoster">Loading department members...</div>
@@ -1749,6 +1778,23 @@ async function loadChiefSection(){
   );
   await loadTreasurerRoster();
   if(currentDepartment?.role==="chief")await loadFirefighterManagementAccess();
+}
+
+async function generateDepartmentJoinCode(){
+  if(currentDepartment?.role!=="chief")return msg("moduleMessage","Only the current Fire Chief can generate a Department Join Code.");
+  if(!confirm("Generate a Department Join Code? Any previous join code will stop working."))return;
+  const target=el("departmentJoinCodeResult");
+  if(target)target.textContent="Generating code...";
+  try{
+    const {data,error}=await db.rpc("create_department_join_code",{_department_id:deptId()});
+    if(error)throw error;
+    if(target){
+      target.className="message success";
+      target.innerHTML="New Join Code for "+escapeHTML(data.department_name)+":<br><strong style="font-size:22px;letter-spacing:2px">'+escapeHTML(data.join_code)+'</strong><br>Give this code to your firefighters. It can be used by multiple members until you generate a replacement.';
+    }
+  }catch(error){
+    if(target){target.className="message error";target.textContent=error.message||"Could not generate join code.";}
+  }
 }
 
 async function loadFirefighterManagementAccess(){
