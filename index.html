@@ -930,7 +930,7 @@ function renderCalendar(){
     '<form onsubmit="postCalendarEvent(event)">'+
     '<label for="calendarEventDate">DATE</label><input id="calendarEventDate" type="date" required value="'+calendarSelectedDate+'">'+
     '<label for="calendarEventTime">TIME</label><input id="calendarEventTime" type="time" required>'+
-    '<label for="calendarEventTitle">EVENT</label><input id="calendarEventTitle" type="text" maxlength="120" required placeholder="Example: Department training">'+
+    '<label for="calendarEventTitle">EVENT</label><input id="calendarEventTitle" type="text" minlength="3" maxlength="120" required placeholder="Example: Department training">'+
     '<button class="btn" type="submit">＋ Post Event</button></form></div>';
 }
 
