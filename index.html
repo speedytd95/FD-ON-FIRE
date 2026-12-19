@@ -358,6 +358,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Department Treasury')"><span class="tileicon">＄</span><span><strong>Department Treasury</strong><small>Restricted financial records</small></span></button>
 
+    <button id="firefighterManagementTile" class="tile hidden" onclick="showModule('Firefighter Management')"><span class="tileicon">♙</span><span><strong>Firefighter Management</strong><small>Authorized personnel management</small></span></button>
+
   </div>
 
   <div class="panel">
@@ -695,6 +697,9 @@ async function startApp(){
 
     show("dashboardScreen");
 
+    const managementAccess=await db.rpc("fd_can_access_firefighter_management",{_department_id:deptId()});
+    if(el("firefighterManagementTile"))el("firefighterManagementTile").classList.toggle("hidden",managementAccess.error||managementAccess.data!==true);
+
     await loadDashboardStats();
 
   }else{
@@ -799,6 +804,7 @@ async function showModule(name){
     "Chief’s Section":"Restricted department administration",
 
     "Department Treasury":"Department financial records and transaction ledger",
+    "Firefighter Management":"Restricted personnel management center",
 
 
   };
@@ -831,6 +837,7 @@ async function showModule(name){
     else if(name==="Chief’s Section")await loadChiefSection();
 
     else if(name==="Department Treasury")await loadTreasurerSection();
+    else if(name==="Firefighter Management")await loadFirefighterManagement();
 
 
   }catch(error){
@@ -1729,9 +1736,9 @@ async function loadChiefSection(){
       <div id="handoverCodeResult" class="message"></div>
       <p class="notice">When the incoming chief redeems the code, your Chief access is removed and their account becomes the Chief. Only share this code with the incoming chief.</p>
     `)+
-    modulePanel("Department Permissions",`
-      <p class="small">Apparatus and EMS inventory management are currently limited to Chief-level access in the database policies.</p>
-      <p class="small">Member role editing and individual permission controls still need to be built and tested.</p>
+    modulePanel("Firefighter Management Access",`
+      <p class="small">Choose exactly which department members can open the Firefighter Management Center. The current Fire Chief always keeps access. Changes are enforced by Supabase.</p>
+      <div id="firefighterManagementAccessRoster">Loading department members...</div>
     `)+
     modulePanel("Department Treasurer Access",`
       <p class="small">Generate a separate, single-use Treasurer Access Code for an existing department member. You can generate as many separate codes as you need. Each code expires after 7 days and does not replace earlier unused codes.</p>
@@ -1741,6 +1748,101 @@ async function loadChiefSection(){
     `)
   );
   await loadTreasurerRoster();
+  if(currentDepartment?.role==="chief")await loadFirefighterManagementAccess();
+}
+
+async function loadFirefighterManagementAccess(){
+  const target=el("firefighterManagementAccessRoster");
+  if(!target)return;
+  if(currentDepartment?.role!=="chief"){
+    target.innerHTML='<p class="notice">Only the current Fire Chief can change Firefighter Management access.</p>';
+    return;
+  }
+  const {data:members,error}=await db.from("department_members")
+    .select("user_id,role,firefighter_management_access,joined_at")
+    .eq("department_id",deptId()).order("joined_at");
+  if(error){target.textContent="Could not load members: "+error.message;return;}
+  const ids=(members||[]).map(m=>m.user_id);
+  let profiles=[],directory=[];
+  if(ids.length){
+    const [p,d]=await Promise.all([
+      db.from("profiles").select("id,full_name").in("id",ids),
+      db.from("fd_member_directory").select("user_id,firefighter_number").eq("department_id",deptId()).in("user_id",ids)
+    ]);
+    if(p.error||d.error){target.textContent=(p.error||d.error).message;return;}
+    profiles=p.data||[];directory=d.data||[];
+  }
+  const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Name not entered");
+  const numbers={};directory.forEach(d=>numbers[d.user_id]=d.firefighter_number||"");
+  target.innerHTML=(members||[]).map(m=>{
+    const chief=m.role==="chief";
+    const checked=chief||m.firefighter_management_access===true;
+    return '<label class="record rowline" style="display:flex;align-items:center;gap:12px;margin:9px 0">'+
+      '<span><b>'+escapeHTML(names[m.user_id]||"Department Member")+'</b><br><small class="small">Firefighter # '+escapeHTML(numbers[m.user_id]||"Not entered")+(chief?" · Current Chief":"")+'</small></span>'+
+      '<input type="checkbox" class="management-access-choice" data-user-id="'+escapeHTML(m.user_id)+'" '+(checked?"checked":"")+(chief?" disabled":"")+' style="width:22px;height:22px;flex:0 0 22px">'+
+      '</label>';
+  }).join("")||noRecords("No department members found.");
+  target.innerHTML+='<button class="btn" onclick="saveFirefighterManagementAccess()">Save Access Changes</button><p id="firefighterManagementAccessMessage" class="message"></p>';
+}
+
+async function saveFirefighterManagementAccess(){
+  if(currentDepartment?.role!=="chief")return msg("moduleMessage","Only the current Fire Chief can change this access.");
+  const choices=[...document.querySelectorAll(".management-access-choice")];
+  try{
+    for(const choice of choices){
+      const {error}=await db.rpc("fd_set_firefighter_management_access",{
+        _department_id:deptId(),_user_id:choice.dataset.userId,_enabled:choice.checked
+      });
+      if(error)throw error;
+    }
+    const result=await db.rpc("fd_can_access_firefighter_management",{_department_id:deptId()});
+    if(result.error)throw result.error;
+    if(el("firefighterManagementTile"))el("firefighterManagementTile").classList.toggle("hidden",result.data!==true);
+    const message=el("firefighterManagementAccessMessage");
+    if(message){message.textContent="Firefighter Management access saved.";message.className="message success";}
+  }catch(error){
+    const message=el("firefighterManagementAccessMessage");
+    if(message){message.textContent=error.message||"Could not save access.";message.className="message error";}
+  }
+}
+
+async function loadFirefighterManagement(){
+  const {data:allowed,error:accessError}=await db.rpc("fd_can_access_firefighter_management",{_department_id:deptId()});
+  if(accessError)throw accessError;
+  if(allowed!==true){
+    setModuleContent(modulePanel("Access Restricted",'<p class="notice">The Fire Chief has not granted your account access to Firefighter Management.</p>'));
+    return;
+  }
+  const [membersResult,directoryResult]=await Promise.all([
+    db.from("department_members").select("user_id,role,joined_at").eq("department_id",deptId()).order("joined_at"),
+    db.from("fd_member_directory").select("user_id,firefighter_number,phone_number").eq("department_id",deptId())
+  ]);
+  if(membersResult.error)throw membersResult.error;
+  if(directoryResult.error)throw directoryResult.error;
+  const ids=(membersResult.data||[]).map(m=>m.user_id);
+  let profiles=[];
+  if(ids.length){
+    const p=await db.from("profiles").select("id,full_name").in("id",ids);
+    if(p.error)throw p.error;
+    profiles=p.data||[];
+  }
+  const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Name not entered");
+  const directory={};(directoryResult.data||[]).forEach(d=>directory[d.user_id]=d);
+  let roster="";
+  (membersResult.data||[]).forEach(m=>{
+    const d=directory[m.user_id]||{};
+    const dial=String(d.phone_number||"").replace(/[^0-9+]/g,"");
+    roster+='<div class="record"><div class="rowline"><h3>'+escapeHTML(names[m.user_id]||"Department Member")+'</h3><span class="pill">'+escapeHTML(m.role||"member")+'</span></div>'+
+      '<p>Firefighter Number: '+escapeHTML(d.firefighter_number||"Not entered")+'</p>'+
+      '<p>Phone: '+(d.phone_number?'<a href="tel:'+escapeHTML(dial)+'">'+escapeHTML(d.phone_number)+'</a>':"Not entered")+'</p>'+
+      '<p class="small">Joined: '+escapeHTML(dateText(m.joined_at))+'</p></div>';
+  });
+  setModuleContent(
+    modulePanel("Firefighter Management",'<p class="small">You have been authorized by your Fire Chief to access this department personnel area. This roster is limited to your department.</p>'+
+      '<div class="quickstats"><div class="stat"><b>'+(membersResult.data||[]).length+'</b><span>DEPARTMENT MEMBERS</span></div><div class="stat"><b>'+(membersResult.data||[]).filter(m=>m.role==="chief").length+'</b><span>FIRE CHIEF</span></div><div class="stat"><b>'+(membersResult.data||[]).filter(m=>directory[m.user_id]?.phone_number).length+'</b><span>PHONE NUMBERS ON FILE</span></div></div>')+
+    modulePanel("Personnel Roster",roster||noRecords("No department members found."))+
+    modulePanel("Management Tools",'<p class="small">The access-controlled center is now connected to the department roster. Additional personnel records, meeting attendance, probation tracking, equipment assignments, officer history, emergency contacts, and leave tracking will be added as separate tools.')
+  );
 }
 
 async function generateChiefHandoverCode(){
