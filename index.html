@@ -59,6 +59,27 @@ button{cursor:pointer}
 .brandtag{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:4px}
 
 .topright{font-size:11px;color:var(--muted)}
+.calendar-toggle{border:1px solid #485663;background:#202a35;color:#fff;border-radius:11px;padding:9px 11px;font-size:19px;line-height:1}
+.calendar-anchor{position:relative}
+.calendar-popover{position:absolute;right:0;top:calc(100% + 12px);width:min(360px,calc(100vw - 24px));max-height:75vh;overflow:auto;z-index:30;background:#141c24;border:1px solid #435363;border-radius:16px;padding:14px;box-shadow:0 18px 45px #000b}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calendar-head button{border:1px solid #435363;background:#202a35;color:#fff;border-radius:9px;padding:7px 11px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekday{text-align:center;color:#9eabb8;font-size:10px;font-weight:800;padding:5px 0}
+.calendar-day{min-height:38px;border:1px solid transparent;border-radius:9px;background:#202a35;color:#fff;position:relative;padding:5px 2px;font-size:12px}
+.calendar-day.muted{opacity:.35}
+.calendar-day.selected{background:#9f1f27;border-color:#ff6870}
+.calendar-day.today{border-color:#e34a50}
+.calendar-dot{width:5px;height:5px;border-radius:50%;background:#ff777d;position:absolute;bottom:4px;left:calc(50% - 2.5px)}
+.calendar-event{border:1px solid #354451;background:#0d151d;border-radius:10px;padding:10px;margin:8px 0}
+.calendar-event strong{display:block;font-size:13px}
+.calendar-event small{color:#a8b3bf;font-size:11px}
+.calendar-event-actions{display:flex;gap:7px;margin-top:7px}
+.calendar-event-actions button{border:1px solid #435363;background:#202a35;color:#fff;border-radius:8px;padding:5px 8px;font-size:11px}
+.calendar-form{border-top:1px solid #35414c;margin-top:13px;padding-top:12px}
+.calendar-form input{margin:5px 0 9px;padding:10px}
+.calendar-form label{margin-top:8px}
+.calendar-empty{font-size:12px;color:#a8b3bf;padding:8px 0}
 
 main{max-width:1050px;margin:auto;padding:22px 16px 95px}
 
@@ -221,6 +242,10 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     </div>
 
     <div class="topright" id="topStatus">READY TO SERVE</div>
+    <div class="calendar-anchor">
+      <button id="calendarToggle" class="calendar-toggle hidden" onclick="toggleCalendar()" aria-label="Open department event calendar" title="Department Event Calendar">▦</button>
+      <div id="calendarPopover" class="calendar-popover hidden"></div>
+    </div>
 
   </div>
 
@@ -502,6 +527,8 @@ function isTreasurer(){
 
 function show(id){
 
+  if(el("calendarPopover"))el("calendarPopover").classList.add("hidden");
+
   ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen","messagesScreen"]
 
     .forEach(x=>el(x).classList.add("hidden"));
@@ -697,6 +724,8 @@ async function startApp(){
 
   if(membership?.length){
 
+    el("calendarToggle").classList.remove("hidden");
+
     currentDepartment=membership[0];
 
     const {data:myDirectory,error:directoryError}=await db.from("fd_member_directory")
@@ -725,6 +754,8 @@ async function startApp(){
   }else{
 
     currentDepartment=null;
+
+    el("calendarToggle").classList.add("hidden");
 
     el("topStatus").textContent="DEPARTMENT SETUP";
 
@@ -809,6 +840,142 @@ async function loadDashboardStats(){
 
   el("statMembers").textContent=members.error?"—":members.count??0;
 
+}
+
+// DEPARTMENT EVENT CALENDAR
+
+let calendarEvents=[];
+let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let calendarSelectedDate=localDateKey(new Date());
+
+function localDateKey(date){
+  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");
+  return y+"-"+m+"-"+d;
+}
+
+function calendarTimeText(value){
+  if(!value)return "";
+  const parts=String(value).split(":");
+  const d=new Date(2000,0,1,Number(parts[0]),Number(parts[1]||0));
+  return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+}
+
+async function toggleCalendar(){
+  const pop=el("calendarPopover");
+  if(!pop.classList.contains("hidden")){
+    pop.classList.add("hidden");
+    return;
+  }
+  pop.classList.remove("hidden");
+  await refreshCalendar();
+}
+
+async function refreshCalendar(){
+  if(!deptId())return;
+  el("calendarPopover").innerHTML=modulePanel("Department Calendar","Loading events...");
+  const {data,error}=await db.from("fd_department_events")
+    .select("id,title,event_date,event_time,created_by,created_at")
+    .eq("department_id",deptId())
+    .order("event_date",{ascending:true})
+    .order("event_time",{ascending:true})
+    .limit(500);
+  if(error){
+    el("calendarPopover").innerHTML=modulePanel("Calendar unavailable",'<p class="error">'+escapeHTML(error.message)+'</p>');
+    return;
+  }
+  calendarEvents=data||[];
+  renderCalendar();
+}
+
+function changeCalendarMonth(delta){
+  calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);
+  calendarSelectedDate=localDateKey(calendarMonth);
+  renderCalendar();
+}
+
+function selectCalendarDate(value){
+  calendarSelectedDate=value;
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth();
+  const monthName=calendarMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const today=localDateKey(new Date());
+  const eventDays=new Set(calendarEvents.map(e=>e.event_date));
+  let grid=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>'<div class="calendar-weekday">'+d+'</div>').join("");
+  for(let i=0;i<firstDay;i++)grid+='<div></div>';
+  for(let day=1;day<=daysInMonth;day++){
+    const dateKey=localDateKey(new Date(year,month,day));
+    const classes=["calendar-day"];
+    if(dateKey===calendarSelectedDate)classes.push("selected");
+    if(dateKey===today)classes.push("today");
+    grid+='<button class="'+classes.join(" ")+'" onclick="selectCalendarDate(\''+dateKey+'\')">'+day+(eventDays.has(dateKey)?'<span class="calendar-dot"></span>':"")+'</button>';
+  }
+  const selectedEvents=calendarEvents.filter(e=>e.event_date===calendarSelectedDate);
+  let eventHtml=selectedEvents.length?"":'<div class="calendar-empty">No events scheduled for this date.</div>';
+  selectedEvents.forEach(item=>{
+    const canManage=item.created_by===currentUser.id||isChief();
+    eventHtml+='<div class="calendar-event"><strong>'+escapeHTML(item.title)+'</strong><small>'+escapeHTML(calendarTimeText(item.event_time))+'</small>';
+    if(canManage)eventHtml+='<div class="calendar-event-actions"><button onclick="editCalendarEvent(\''+item.id+'\')">Edit</button><button onclick="deleteCalendarEvent(\''+item.id+'\')">Delete</button></div>';
+    eventHtml+='</div>';
+  });
+  el("calendarPopover").innerHTML=
+    '<div class="calendar-head"><button onclick="changeCalendarMonth(-1)" aria-label="Previous month">‹</button><strong>'+monthName+'</strong><button onclick="changeCalendarMonth(1)" aria-label="Next month">›</button></div>'+
+    '<div class="calendar-grid">'+grid+'</div>'+
+    '<div class="calendar-form"><strong style="font-size:13px">Events · '+new Date(calendarSelectedDate+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong>'+
+    eventHtml+
+    '<form onsubmit="postCalendarEvent(event)">'+
+    '<label for="calendarEventDate">DATE</label><input id="calendarEventDate" type="date" required value="'+calendarSelectedDate+'">'+
+    '<label for="calendarEventTime">TIME</label><input id="calendarEventTime" type="time" required>'+
+    '<label for="calendarEventTitle">EVENT</label><input id="calendarEventTitle" type="text" maxlength="120" required placeholder="Example: Department training">'+
+    '<button class="btn" type="submit">＋ Post Event</button></form></div>';
+}
+
+async function postCalendarEvent(event){
+  event.preventDefault();
+  const title=el("calendarEventTitle").value.trim();
+  const event_date=el("calendarEventDate").value;
+  const event_time=el("calendarEventTime").value;
+  if(!title||!event_date||!event_time)return;
+  const {error}=await db.from("fd_department_events").insert({
+    department_id:deptId(),title,event_date,event_time,created_by:currentUser.id
+  });
+  if(error){alert("Could not post event: "+error.message);return;}
+  calendarSelectedDate=event_date;
+  calendarMonth=new Date(Number(event_date.slice(0,4)),Number(event_date.slice(5,7))-1,1);
+  await refreshCalendar();
+}
+
+async function editCalendarEvent(id){
+  const item=calendarEvents.find(e=>e.id===id);
+  if(!item)return;
+  const title=prompt("Event name:",item.title);
+  if(title===null)return;
+  const event_date=prompt("Event date (YYYY-MM-DD):",item.event_date);
+  if(event_date===null)return;
+  const event_time=prompt("Event time (24-hour HH:MM):",String(item.event_time).slice(0,5));
+  if(event_time===null)return;
+  if(title.trim().length<3||!/^\d{4}-\d{2}-\d{2}$/.test(event_date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(event_time)){
+    alert("Enter a valid event name, date, and time.");
+    return;
+  }
+  const {error}=await db.from("fd_department_events").update({
+    title:title.trim(),event_date,event_time
+  }).eq("id",id).eq("department_id",deptId());
+  if(error){alert("Could not update event: "+error.message);return;}
+  calendarSelectedDate=event_date;
+  calendarMonth=new Date(Number(event_date.slice(0,4)),Number(event_date.slice(5,7))-1,1);
+  await refreshCalendar();
+}
+
+async function deleteCalendarEvent(id){
+  if(!confirm("Delete this department event?"))return;
+  const {error}=await db.from("fd_department_events").delete().eq("id",id).eq("department_id",deptId());
+  if(error){alert("Could not delete event: "+error.message);return;}
+  await refreshCalendar();
 }
 
 // MODULE NAVIGATION
@@ -2208,6 +2375,8 @@ async function logout(){
   await db.auth.signOut();
 
   currentUser=null;currentDepartment=null;
+
+  el("calendarToggle").classList.add("hidden");
 
   el("topStatus").textContent="READY TO SERVE";
 
