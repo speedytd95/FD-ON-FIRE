@@ -1790,7 +1790,7 @@ async function generateDepartmentJoinCode(){
     if(error)throw error;
     if(target){
       target.className="message success";
-      target.innerHTML="New Join Code for "+escapeHTML(data.department_name)+":<br><strong style="font-size:22px;letter-spacing:2px">'+escapeHTML(data.join_code)+'</strong><br>Give this code to your firefighters. It can be used by multiple members until you generate a replacement.';
+      target.innerHTML=`New Join Code for ${escapeHTML(data.department_name)}:<br><strong style="font-size:22px;letter-spacing:2px">${escapeHTML(data.join_code)}</strong><br>Give this code to your firefighters. It can be used by multiple members until you generate a replacement.`;
     }
   }catch(error){
     if(target){target.className="message error";target.textContent=error.message||"Could not generate join code.";}
