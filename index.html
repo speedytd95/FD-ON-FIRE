@@ -167,6 +167,14 @@ input:focus,select:focus,textarea:focus{border-color:#e34a50;box-shadow:0 0 0 3p
 .navbtn.active{color:#ff555d;background:#e3262e16}
 
 .record{background:#0e151c;border:1px solid #303d49;border-radius:13px;padding:14px;margin:10px 0}
+.support-footer{margin:22px 0 8px;text-align:center}
+.support-footer button{width:auto;max-width:100%;border:1px solid #435363;background:#151e27;color:#dce5ed;border-radius:30px;padding:9px 16px;font-size:12px;font-weight:750}
+.support-footer button span{color:#ff777d;margin-right:6px}
+.support-footer p{font-size:10px;color:var(--muted);margin:7px 0 0}
+.help-item{background:#101820;border:1px solid #34414d;border-radius:12px;padding:12px;margin:9px 0}
+.help-item summary{font-weight:750;cursor:pointer;font-size:13px}
+.help-item p{font-size:12px;color:#c3ced8;margin:10px 0 2px;line-height:1.55}
+
 
 .record h3{font-size:15px;margin:0 0 6px}
 
@@ -383,6 +391,11 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="btn ghost" onclick="logout()">Log Out</button>
 
+  </div>
+
+  <div class="support-footer">
+    <button onclick="showModule('Feedback & Support')"><span>✉</span> Feedback &amp; Support</button>
+    <p>Report a problem · Suggest an improvement · Get help</p>
   </div>
 
 </section>
@@ -829,6 +842,7 @@ async function showModule(name){
 
     "Department Treasury":"Department financial records and transaction ledger",
     "Firefighter Management":"Restricted personnel management center",
+    "Feedback & Support":"Send feedback, review reports, and find troubleshooting help",
 
 
   };
@@ -862,6 +876,7 @@ async function showModule(name){
 
     else if(name==="Department Treasury")await loadTreasurerSection();
     else if(name==="Firefighter Management")await loadFirefighterManagement();
+    else if(name==="Feedback & Support")await loadFeedbackSupport();
 
 
   }catch(error){
@@ -2093,6 +2108,79 @@ async function deleteChiefNote(id){
 
   }catch(error){showError(error);}
 
+}
+
+
+async function loadFeedbackSupport(){
+  const {data,error}=await db.from("fd_feedback").select("*").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(50);
+  if(error)throw error;
+  const rows=data||[];
+  const ids=[...new Set(rows.map(x=>x.submitted_by))];
+  let profiles=[];
+  if(ids.length){const r=await db.from("profiles").select("id,full_name").in("id",ids);if(r.error)throw r.error;profiles=r.data||[];}
+  const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Department member");
+  const cats={problem:"Report a problem",feature_request:"Suggest a feature",question:"Ask a question",other:"Other"};
+  const statuses={new:"New",reviewing:"Reviewing",fixed:"Fixed",closed:"Closed"};
+  let cards="";
+  rows.forEach(item=>{
+    let controls="";
+    if(isChief()){
+      controls='<div class="field"><label>STATUS</label><select id="feedbackStatus_'+item.id+'">'+["new","reviewing","fixed","closed"].map(v=>'<option value="'+v+'" '+(item.status===v?"selected":"")+'>'+statuses[v]+'</option>').join("")+'</select></div>'+
+      '<div class="field"><label>REPLY / INTERNAL UPDATE</label><textarea id="feedbackReply_'+item.id+'" placeholder="Write a response or note for this member...">'+escapeHTML(item.admin_reply||"")+'</textarea></div>'+
+      '<button class="btn secondary" onclick="updateFeedback(\''+item.id+'\')">Save Status &amp; Reply</button>';
+    }
+    cards+='<article class="record"><div class="rowline"><h3>'+escapeHTML(item.subject)+'</h3><span class="pill '+(item.status==="fixed"||item.status==="closed"?"good":"")+'">'+escapeHTML(statuses[item.status]||item.status)+'</span></div>'+
+      '<p><b>'+escapeHTML(cats[item.category]||item.category)+'</b> · '+escapeHTML(dateText(item.created_at))+'</p>'+
+      (isChief()?'<p>Submitted by: '+escapeHTML(names[item.submitted_by]||"Department member")+'</p>':"")+
+      '<p style="white-space:pre-wrap">'+escapeHTML(item.details)+'</p>'+
+      (item.admin_reply?'<div class="notice"><b>Department reply:</b><br>'+escapeHTML(item.admin_reply)+'</div>':"")+controls+'</article>';
+  });
+  if(!cards)cards=noRecords("No feedback has been submitted yet.");
+  const help=
+    '<details class="help-item"><summary>I cannot log in</summary><p>Check your email and password. If you forgot your password, use Forgot Password on the sign-in screen and follow the email instructions. Make sure you have internet access.</p></details>'+
+    '<details class="help-item"><summary>I created an account but cannot see my department</summary><p>After creating your account, ask your Chief for the current Department Join Code. Sign in and enter it under Join an Existing Department.</p></details>'+
+    '<details class="help-item"><summary>My Department Join Code is not working</summary><p>Check that you entered the full code without extra spaces. Ask your Chief to generate a fresh code if the old one was replaced. A replacement code makes the previous code invalid.</p></details>'+
+    '<details class="help-item"><summary>My name, firefighter number, or phone number is missing</summary><p>Open Account on the dashboard, enter your full name, firefighter number, and phone number, then tap Save My Directory Information.</p></details>'+
+    '<details class="help-item"><summary>A section says I do not have access</summary><p>Some areas are restricted to the Fire Chief, Treasurer, or members specifically authorized by the Chief. Contact your Chief to check your permissions.</p></details>'+
+    '<details class="help-item"><summary>The app is frozen or will not load</summary><p>Check your internet connection, close the FD ON FIRE browser tab, and reopen the app. If the problem continues, submit feedback and include the section name and what happened. Do not include patient-identifying or other sensitive information.</p></details>';
+  setModuleContent(
+    modulePanel("Submit Feedback",'<p class="small">Tell us what happened or what would make FD ON FIRE better. Do not include patient names, medical details, passwords, or other sensitive information.</p>'+
+      selectField("feedbackCategory","WHAT WOULD YOU LIKE TO SEND?",'<option value="problem">Report a problem</option><option value="feature_request">Suggest a feature</option><option value="question">Ask a question</option><option value="other">Other</option>')+
+      inputField("feedbackSubject","SHORT TITLE","Example: Join Code button not responding")+
+      textArea("feedbackDetails","WHAT HAPPENED?","Tell us which section you were using and what happened...")+
+      '<button class="btn" onclick="submitFeedback()">Send Feedback</button><p id="feedbackFormMessage" class="message"></p>')+
+    modulePanel(isChief()?"Department Feedback Inbox":"My Feedback",'<p class="small">'+(isChief()?"Feedback submitted by members of your department. Only authorized department leadership can review and update these records.":"Your feedback submissions and any replies from department leadership.")+'</p>'+cards)+
+    modulePanel("Troubleshooting",'<p class="small">Quick answers to common account and app problems.</p>'+help)
+  );
+}
+
+async function submitFeedback(){
+  const subject=el("feedbackSubject")?.value.trim()||"";
+  const details=el("feedbackDetails")?.value.trim()||"";
+  const category=el("feedbackCategory")?.value||"other";
+  if(subject.length<3)return msg("feedbackFormMessage","Enter a short title (at least 3 characters).");
+  if(details.length<10)return msg("feedbackFormMessage","Please explain the issue or suggestion in at least 10 characters.");
+  const button=document.querySelector('button[onclick="submitFeedback()"]');
+  if(button){button.disabled=true;button.textContent="Sending...";}
+  try{
+    const {error}=await db.from("fd_feedback").insert({department_id:deptId(),submitted_by:currentUser.id,category,subject,details});
+    if(error)throw error;
+    msg("moduleMessage","Feedback submitted successfully.","success");
+    await loadFeedbackSupport();
+  }catch(error){msg("feedbackFormMessage",error.message||"Could not send feedback.");}
+  finally{if(button){button.disabled=false;button.textContent="Send Feedback";}}
+}
+
+async function updateFeedback(id){
+  if(!isChief())return msg("moduleMessage","Only authorized department leadership can update feedback.");
+  const status=el("feedbackStatus_"+id)?.value;
+  const admin_reply=el("feedbackReply_"+id)?.value.trim()||null;
+  try{
+    const {error}=await db.from("fd_feedback").update({status,admin_reply,updated_at:new Date().toISOString()}).eq("id",id).eq("department_id",deptId());
+    if(error)throw error;
+    msg("moduleMessage","Feedback status and reply saved.","success");
+    await loadFeedbackSupport();
+  }catch(error){showError(error);}
 }
 
 async function saveMyProfile(){
