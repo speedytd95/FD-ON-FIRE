@@ -224,97 +224,87 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 @media(max-width:380px){main{padding:15px 12px 88px}.hero{padding:18px}.panel{padding:16px}.tile{min-height:148px;padding:12px}.tileicon{width:112px;height:112px;right:2px;top:3px}.tileicon svg{width:100px;height:100px}.tile strong{font-size:14px}}
 
 
-/* Dashboard tile cleanup: remove oversized red SVG artwork */
+/* FD ON FIRE — Option 3 Bold dashboard cards */
+.grid{
+  grid-template-columns:1fr !important;
+  gap:10px !important;
+  margin-top:18px;
+}
 .grid .tile{
-  background:linear-gradient(145deg,#26313c 0%,#18212a 58%,#10161d 100%) !important;
-  border:1px solid #465461;
-  box-shadow:inset 0 1px 0 #ffffff12,0 9px 22px #0007;
-}
-.grid .tile:nth-child(4n+1),.grid .tile:nth-child(4n+2),.grid .tile:nth-child(4n+3),.grid .tile:nth-child(4n){
-  background:linear-gradient(145deg,#26313c 0%,#18212a 58%,#10161d 100%) !important;
-}
-.grid .tile:before{
-  background:linear-gradient(180deg,#080d1370 0%,transparent 42%,#080d13d9 100%);
-}
-.grid .tileicon{
-  width:58px !important;height:58px !important;right:12px !important;top:12px !important;
-  border:1px solid #71808d55;border-radius:15px;background:#0b111866 !important;
-  color:#d5dde5 !important;opacity:.92;filter:none !important;
-}
-.grid .tileicon svg{
-  width:34px !important;height:34px !important;fill:none !important;stroke:currentColor !important;
-  stroke-width:1.8 !important;filter:none !important;
-}
-.grid .tile strong{position:relative;z-index:2;text-shadow:0 2px 8px #000;max-width:88%}
-.grid .tile small{position:relative;z-index:2;color:#c0cad3}
-.grid .tile:after{color:#e34a50;text-shadow:none}
-@media(max-width:380px){
-  .grid .tileicon{width:52px !important;height:52px !important;right:9px !important;top:9px !important}
-  .grid .tileicon svg{width:30px !important;height:30px !important}
-}
-
-
-/* Bold photographic dashboard tiles */
-.grid .tile{
-  min-height:166px !important;
-  background-color:#10151b !important;
-  background-image:linear-gradient(180deg,rgba(5,9,13,.08) 0%,rgba(5,9,13,.28) 38%,rgba(5,9,13,.94) 100%),url("https://images.unsplash.com/photo-1751554727281-dcad22bee1fa?auto=format&fit=crop&w=1000&q=85") !important;
-  background-position:center !important;
-  background-size:cover !important;
-  border:1px solid #65717c !important;
-  box-shadow:inset 0 0 0 1px #ffffff12,0 12px 28px #000b !important;
-}
-.grid .tile:nth-child(4n+2){
-  background-image:linear-gradient(180deg,rgba(5,9,13,.04) 0%,rgba(5,9,13,.25) 38%,rgba(5,9,13,.95) 100%),url("https://s7d9.scene7.com/is/image/minesafetyappliances/Globe%20shot2_121218_0437_v2_f2C_V2-2?fit=hfit&hei=900&wid=1200") !important;
-}
-.grid .tile:nth-child(4n+3){
-  background-image:linear-gradient(180deg,rgba(5,9,13,.04) 0%,rgba(5,9,13,.25) 38%,rgba(5,9,13,.95) 100%),url("https://www.cityofrochester.gov/sites/default/files/styles/provus_card_basic/public/2024-08/ROC%20FD%20_Apparatus%20Good%20Lighting_.jpg?h=eaf744f8&itok=j_Se4kN5") !important;
-}
-.grid .tile:nth-child(4n){
-  background-image:linear-gradient(180deg,rgba(5,9,13,.04) 0%,rgba(5,9,13,.25) 38%,rgba(5,9,13,.95) 100%),url("https://wallpapercat.com/w/full/6/3/a/266347-2000x1333-desktop-hd-fireman-wallpaper-image.jpg") !important;
-}
-.grid .tile:before{
-  background:linear-gradient(180deg,rgba(0,0,0,.08),transparent 34%,rgba(0,0,0,.78)) !important;
-}
-.grid .tileicon{display:none !important}
-.grid .tile strong{font-size:17px !important;letter-spacing:.2px;text-shadow:0 2px 10px #000,0 1px 3px #000 !important}
-.grid .tile small{font-size:11px !important;color:#f0f3f6 !important;text-shadow:0 2px 7px #000 !important}
-.grid .tile:after{color:#fff !important;text-shadow:0 1px 8px #000 !important}
-@media(max-width:380px){.grid .tile{min-height:150px !important}}
-
-
-/* FD ON FIRE photo-card layout: individual section photography */
-.grid .tile{
-  min-height:178px !important;
-  padding:14px !important;
-  background-color:#171b20 !important;
-  background-position:center !important;
+  position:relative !important;
+  display:block !important;
+  width:100%;
+  min-height:126px !important;
+  height:126px;
+  padding:12px !important;
+  overflow:hidden;
+  border:1px solid #b33a40 !important;
+  border-radius:17px !important;
+  background-color:#090c10 !important;
+  background-position:center left !important;
   background-size:cover !important;
   background-repeat:no-repeat !important;
-  border:1px solid #8b969f !important;
-  box-shadow:inset 0 -90px 75px -25px rgba(0,0,0,.88),0 10px 24px #0009 !important;
+  box-shadow:inset 0 0 0 1px #ffffff12,0 9px 24px #000b !important;
+  text-align:left;
 }
 .grid .tile:before{
-  background:linear-gradient(180deg,rgba(0,0,0,.02) 0%,rgba(0,0,0,.06) 35%,rgba(0,0,0,.88) 100%) !important;
+  content:"";
+  position:absolute;inset:0;z-index:0;
+  background:linear-gradient(90deg,rgba(0,0,0,.02) 0%,rgba(0,0,0,.12) 35%,rgba(0,0,0,.88) 58%,rgba(0,0,0,.96) 100%) !important;
 }
 .grid .tileicon{display:none !important}
-.grid .tile strong{font-size:17px !important;font-weight:900 !important;color:#fff !important;text-shadow:0 2px 9px #000,0 1px 3px #000 !important}
-.grid .tile small{font-size:11px !important;color:#fff !important;text-shadow:0 2px 7px #000 !important}
-.grid .tile:after{color:#ff5159 !important;font-size:32px !important;text-shadow:0 2px 8px #000 !important}
-/* Each dashboard module gets its own photographic subject. */
-.grid .tile:nth-child(1){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://cdn.displate.com/artwork/1200x857/2026-04-14/4b481a29-6616-4314-8853-70cf7d1845e7.jpg") !important}
-.grid .tile:nth-child(2){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://photos.smugmug.com/Crew-Portraits/i-FZbvmDq/0/KLCGVW4nPjNchvV4MLBstGJbW9LSSg2CvHpkJFL5D/XL/Broken%20Arrow%205-XL.jpg") !important}
-.grid .tile:nth-child(3){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://www.cityofrochester.gov/sites/default/files/styles/provus_card_basic/public/2024-08/ROC%20FD%20_Apparatus%20Good%20Lighting_.jpg?h=eaf744f8&itok=j_Se4kN5") !important}
-.grid .tile:nth-child(4){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://www.draeger.com/Media/Content/Content/incident-section-4-3-d-76355-2013.jpg") !important}
-.grid .tile:nth-child(5){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://cdn.fstoppers.com/styles/full/s3/media/2017/09/08/firefighter-race-promo-ironside_27_0.jpg") !important}
-.grid .tile:nth-child(6){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://img.1188.lv/v4/202505/947/607/4/9a9ab56be5f459458c869f66f3ceaac3.jpg") !important}
-.grid .tile:nth-child(7){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://albanyobjects.blob.core.windows.net/productimages/872/171093025/87441b2c-bb05-4784-bf44-3503f712fdfa.jpg") !important}
-.grid .tile:nth-child(8){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://storage.googleapis.com/juniper-media-library/13/2024/10/Baldwin_Fire_Department_1.jpg") !important}
-.grid .tile:nth-child(9){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://cdn11.bigcommerce.com/s-88yhtfxpk6/images/stencil/1280x1280/products/270/579/m4bffr_firefighter-700-467__03806.1655103053.jpg?c=1") !important}
-.grid .tile:nth-child(10){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://cdn.prod.website-files.com/68e62031778f06df7032a506/68ec98d8c83f95e40d4b5302_67004fad818c2c7882dc79c5_nfpa-1321-breakdown-fire-investigators-policies-procedures.webp") !important}
-.grid .tile:nth-child(11){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://lexipol.brightspotcdn.com/dims4/default/b4d1bdd/2147483647/strip/false/crop/1200x893%2B0%2B0/resize/1200x893%21/quality/90/?url=https%3A%2F%2Fk1-prod-lexipol.s3.us-east-2.amazonaws.com/brightspot/9b/55/a09b209f6e5bc4fcd95360484367/xf1helmets-2580x1920-article-no-text.png") !important}
-.grid .tile:nth-child(12){background-image:linear-gradient(180deg,transparent 15%,rgba(0,0,0,.9) 100%),url("https://cdn.displate.com/artwork/1200x857/2025-12-17/042f6f79-ca0b-4811-b1df-622c2c75943e.jpg") !important}
-@media(max-width:380px){.grid .tile{min-height:158px !important}}
+.grid .tile>span:last-child{
+  position:absolute !important;
+  z-index:2;
+  top:50%;
+  right:44px;
+  transform:translateY(-50%);
+  width:49%;
+  max-width:none !important;
+  margin:0 !important;
+  text-align:left;
+}
+.grid .tile strong{
+  display:block;
+  margin:0 !important;
+  color:#fff !important;
+  font-size:clamp(16px,4.3vw,21px) !important;
+  font-weight:950 !important;
+  letter-spacing:.25px;
+  line-height:1.12;
+  text-shadow:0 2px 9px #000,0 1px 3px #000 !important;
+}
+.grid .tile small{
+  display:block;
+  margin-top:5px !important;
+  color:#f0f2f4 !important;
+  font-size:11px !important;
+  line-height:1.25;
+  text-shadow:0 2px 8px #000 !important;
+}
+.grid .tile:after{
+  content:"›";
+  position:absolute;z-index:3;
+  right:13px;top:50%;bottom:auto;
+  transform:translateY(-50%);
+  color:#fff !important;
+  font-size:37px !important;
+  font-weight:500;
+  line-height:1;
+  text-shadow:0 0 10px #ed252e,0 2px 6px #000 !important;
+}
+.grid .tile:active{transform:scale(.985);border-color:#ff7379 !important}
+.grid .tile:hover{border-color:#ff5b63 !important;box-shadow:inset 0 0 0 1px #ffffff18,0 0 0 1px #e3262e55,0 12px 26px #000b !important}
+@media(min-width:700px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .grid .tile{height:145px;min-height:145px !important}
+}
+@media(max-width:380px){
+  .grid .tile{height:116px;min-height:116px !important}
+  .grid .tile>span:last-child{right:40px;width:50%}
+  .grid .tile strong{font-size:15px !important}
+  .grid .tile small{font-size:10px !important}
+}
 
 </style>
 
