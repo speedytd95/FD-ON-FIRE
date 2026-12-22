@@ -2172,7 +2172,7 @@ async function nextAcademyQuestion(){
 async function loadAcademyModule(){
   setModuleContent(modulePanel("FD ON FIRE Academy",`
     <p class="small">Generate a fresh six-question quiz whenever you want. Questions are created by AI and saved to your department's private Academy.</p>
-    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
+    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="emr">EMR · Emergency Medical Responder</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
     ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
     <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ GENERATE NEW AI QUIZ</button>
     <p id="academyMessage" class="message"></p><div id="academyQuizArea"></div>
@@ -2237,7 +2237,7 @@ async function loadTrainingRecords(){
   const expiring=mine.filter(r=>r.expires_on&&new Date(r.expires_on+"T23:59:59")>=new Date()&&new Date(r.expires_on+"T00:00:00")<=new Date(Date.now()+90*86400000)).length;
   setModuleContent(modulePanel("FD ON FIRE Academy",`
     <p class="small">Generate a fresh six-question quiz whenever you want. Questions are created by AI and saved to your department's private Academy.</p>
-    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
+    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="emr">EMR · Emergency Medical Responder</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
     ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
     <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ GENERATE NEW AI QUIZ</button>
     <p id="academyMessage" class="message"></p>
