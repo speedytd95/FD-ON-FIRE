@@ -622,6 +622,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <button class="tile" onclick="showModule('Apparatus Checks')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M14 8h20a3 3 0 0 1 3 3v29H11V11a3 3 0 0 1 3-3zM18 8V5h12v3M17 18l3 3 6-7M29 19h4M17 29l3 3 6-7M29 30h4"/></svg></span><span><strong>Apparatus Checks</strong><small>Daily vehicle and equipment inspections</small></span></button>
 
     <button class="tile" onclick="showModule('Training & Certifications')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M24 5 39 11v11c0 10-6 16-15 21C15 38 9 32 9 22V11zM17 24l5 5 10-12M18 12h12"/></svg></span><span><strong>Training &amp; Certifications</strong><small>Training hours and expiration dates</small></span></button>
+    <button class="tile" onclick="showModule('Fire & EMS Academy')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M25 4c2 8-4 10-2 16 2-3 5-5 8-8 5 7 9 13 7 21-2 7-8 11-15 11S9 38 8 30c-1-8 4-14 11-21 0 7 2 9 4 11 4-6 2-11 2-16zM18 32c0-4 3-7 6-10 0 5 5 6 5 11a6 6 0 0 1-11-1z"/></svg></span><span><strong>Fire &amp; EMS Academy</strong><small>AI-generated quizzes and call scenarios</small></span></button>
 
     <button class="tile" onclick="showModule('Announcements')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M9 28h7l19 8V12l-19 8H9zM16 28l3 11h7l-4-9M39 19a7 7 0 0 1 0 10"/></svg></span><span><strong>Announcements</strong><small>Department-wide updates from the Chief</small></span></button>
 
@@ -1263,10 +1264,10 @@ function readFDSettings(){
   try{return JSON.parse(localStorage.getItem(fdSettingKey())||"{}");}catch(e){return {};}
 }
 function writeFDSettings(value){localStorage.setItem(fdSettingKey(),JSON.stringify(value));}
-const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","Announcements","Department Chat","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
+const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","Fire & EMS Academy","Announcements","Department Chat","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
 function loadFDSettings(){
   const cfg=readFDSettings(),hidden=cfg.hiddenModules||[],tone=cfg.alertTone||"truck";
-  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","Announcements":"Announcements","Department Chat":"Department Chat","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
+  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","Fire & EMS Academy":"Fire & EMS Academy","Announcements":"Announcements","Department Chat":"Department Chat","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
   const choices=fdDashboardModules.map(n=>'<label style="display:flex;align-items:center;gap:10px;margin:9px 0"><input type="checkbox" style="width:auto" '+(!hidden.includes(n)?"checked":"")+' onchange="setDashboardModule(\''+n.replace(/'/g,"\\'")+'\',this.checked)"><span>'+escapeHTML(labels[n])+'</span></label>').join("");
   const rules=cfg.rules||"";
   setModuleContent(
@@ -1338,6 +1339,7 @@ async function showModule(name){
     "Who Is Responding":"Personnel availability and response status",
     "Apparatus Checks":"Daily apparatus and equipment inspections",
     "Training & Certifications":"Department training records and certification expirations",
+    "Fire & EMS Academy":"AI-powered fire and BLS / EMT training quizzes",
     "Announcements":"Official department announcements",
     "Department Chat":"Live conversation with members of your department",
 
@@ -1376,6 +1378,7 @@ async function showModule(name){
     else if(name==="Who Is Responding")await loadResponding();
     else if(name==="Apparatus Checks")await loadApparatusChecks();
     else if(name==="Training & Certifications")await loadTrainingRecords();
+    else if(name==="Fire & EMS Academy")await loadAcademyModule();
     else if(name==="Announcements")await loadAnnouncements();
     else if(name==="Department Chat")await loadDepartmentChat();
     else if(name==="Settings")await loadFDSettings();
@@ -2166,6 +2169,16 @@ async function nextAcademyQuestion(){
   }
 }
 
+async function loadAcademyModule(){
+  setModuleContent(modulePanel("AI Fire & EMS Academy",`
+    <p class="small">Generate a fresh six-question quiz whenever you want. Questions are created by AI and saved to your department's private Academy.</p>
+    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
+    ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
+    <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ GENERATE NEW AI QUIZ</button>
+    <p id="academyMessage" class="message"></p><div id="academyQuizArea"></div>
+    <p class="small">Training aid only—not a certification or substitute for instructor-led training, medical direction, or current department protocols. EMS questions are limited to BLS / EMT-level learning.</p>
+  `));
+}
 async function loadTrainingRecords(){
   const [recordsResult,membersResult]=await Promise.all([
     db.from("fd_training_records").select("*").eq("department_id",deptId()).order("completed_on",{ascending:false}).limit(150),
