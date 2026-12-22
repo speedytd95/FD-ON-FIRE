@@ -358,6 +358,24 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 @keyframes fdFlameDance{0%{transform:skewX(-7deg) scaleY(.84) translateY(2px);opacity:.83}45%{transform:skewX(4deg) scaleY(1.08);opacity:1}100%{transform:skewX(-3deg) scaleY(.93) translateY(-1px);opacity:.9}}
 @keyframes fdFlameCore{from{transform:scaleY(.82) scaleX(.94);opacity:.78}to{transform:scaleY(1.12) scaleX(1.05);opacity:1}}
 @media(prefers-reduced-motion:reduce){.fire-tongue,.fire-core{animation:none!important}}
+
+
+/* User-selectable app background appearance */
+:root[data-fd-theme="blue"]{--bg:#071a2b;--panel:#102b43;--panel2:#183b58;--line:#31536d}
+:root[data-fd-theme="red"]{--bg:#260d12;--panel:#38151c;--panel2:#4b2029;--line:#71333d}
+:root[data-fd-theme="green"]{--bg:#0b2119;--panel:#143328;--panel2:#1c4536;--line:#315e4a}
+:root[data-fd-theme="light"]{--bg:#e8edf2;--panel:#ffffff;--panel2:#f0f3f6;--line:#c5ced8;--white:#17212b;--muted:#536170}
+.appearance-anchor{position:relative;flex:0 0 auto}
+.appearance-toggle{width:54px;height:54px;display:grid;place-items:center;border:2px solid #e3262e;border-radius:16px;background:linear-gradient(145deg,#20262d,#080a0d);color:#fff;font-size:31px;line-height:1;cursor:pointer;box-shadow:0 0 13px #e3262e22}
+.appearance-popover{position:absolute;z-index:1000;right:0;top:calc(100% + 10px);width:220px;padding:15px;border:1px solid #e3262e;border-radius:15px;background:#111820;color:#f5f7fa;box-shadow:0 12px 35px #000b}
+.appearance-popover strong{font-size:12px;letter-spacing:1px}
+.appearance-popover p{font-size:12px;color:#b9c2cc;margin:7px 0 12px}
+.appearance-options{display:grid;gap:7px}
+.appearance-choice{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid #3b4652;border-radius:9px;background:#1b242e;color:#fff;text-align:left;font-size:13px;cursor:pointer}
+.appearance-choice.active{border:2px solid #ff4b52;background:#29313b}
+.swatch{width:22px;height:22px;border-radius:6px;border:1px solid #ffffff55;flex:0 0 auto}
+.swatch-default{background:#0d1116}.swatch-blue{background:#102b43}.swatch-red{background:#38151c}.swatch-green{background:#143328}.swatch-light{background:#e8edf2}
+@media(max-width:520px){.appearance-toggle{width:44px;height:44px;font-size:26px;border-radius:13px}.appearance-popover{right:0;width:205px}}
 </style>
 
 </head>
@@ -386,6 +404,20 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <div class="calendar-anchor">
       <button id="calendarToggle" class="calendar-toggle hidden" onclick="toggleCalendar()" aria-label="Open department event calendar" title="Department Event Calendar">▦</button>
       <div id="calendarPopover" class="calendar-popover hidden"></div>
+    </div>
+    <div class="appearance-anchor">
+      <button id="appearanceToggle" class="appearance-toggle" onclick="toggleAppearance()" aria-label="Open appearance settings" title="Appearance settings">⚙</button>
+      <div id="appearancePopover" class="appearance-popover hidden">
+        <strong>APP APPEARANCE</strong>
+        <p>Choose your background color</p>
+        <div class="appearance-options">
+          <button class="appearance-choice" data-theme="default" onclick="setAppearance('default')"><span class="swatch swatch-default"></span>Midnight</button>
+          <button class="appearance-choice" data-theme="blue" onclick="setAppearance('blue')"><span class="swatch swatch-blue"></span>Station Blue</button>
+          <button class="appearance-choice" data-theme="red" onclick="setAppearance('red')"><span class="swatch swatch-red"></span>Firehouse Red</button>
+          <button class="appearance-choice" data-theme="green" onclick="setAppearance('green')"><span class="swatch swatch-green"></span>Forest Green</button>
+          <button class="appearance-choice" data-theme="light" onclick="setAppearance('light')"><span class="swatch swatch-light"></span>Light</button>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -1000,6 +1032,27 @@ function calendarTimeText(value){
   const d=new Date(2000,0,1,Number(parts[0]),Number(parts[1]||0));
   return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 }
+
+
+
+function toggleAppearance(){
+  const pop=el("appearancePopover");
+  pop.classList.toggle("hidden");
+}
+function setAppearance(theme){
+  const allowed=["default","blue","red","green","light"];
+  if(!allowed.includes(theme))return;
+  if(theme==="default")document.documentElement.removeAttribute("data-fd-theme");
+  else document.documentElement.setAttribute("data-fd-theme",theme);
+  try{localStorage.setItem("fd-on-fire-appearance",theme)}catch(e){}
+  document.querySelectorAll(".appearance-choice").forEach(button=>button.classList.toggle("active",button.dataset.theme===theme));
+}
+function loadAppearance(){
+  let theme="default";
+  try{theme=localStorage.getItem("fd-on-fire-appearance")||"default"}catch(e){}
+  setAppearance(theme);
+}
+document.addEventListener("DOMContentLoaded",loadAppearance);
 
 async function toggleCalendar(){
   const pop=el("calendarPopover");
