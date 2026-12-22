@@ -1335,7 +1335,7 @@ async function showModule(name){
 
 }
 
-function backDashboard(){show("dashboardScreen");loadDashboardStats();}
+function backDashboard(){if(departmentChatChannel){db.removeChannel(departmentChatChannel);departmentChatChannel=null;}currentModule="";show("dashboardScreen");loadDashboardStats();}
 
 async function openMessagesPage(){
   if(!currentUser||!deptId())return;
@@ -2188,8 +2188,9 @@ async function deleteAnnouncement(id){
  // DEPARTMENT CHAT — private to each department, live updates
 let departmentChatChannel=null;
 async function loadDepartmentChat(){
-  const {data:messages,error}=await db.from("fd_department_chat").select("id,sender_id,message,created_at").eq("department_id",deptId()).order("created_at",{ascending:true}).limit(100);
+  const {data:messages,error}=await db.from("fd_department_chat").select("id,sender_id,message,created_at") .eq("department_id",deptId()).order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
+  (messages||[]).reverse();
   const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
   let profiles=[];
   if(ids.length){const result=await db.from("profiles").select("id,full_name").in("id",ids);if(result.error)throw result.error;profiles=result.data||[];}
