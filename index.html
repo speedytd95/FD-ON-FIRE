@@ -401,11 +401,47 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 .fd-chat-composer{padding:12px;background:#111922;border-top:1px solid #34414d}.fd-chat-compose-inner{display:flex;align-items:flex-end;gap:8px;padding:7px 8px 7px 12px;background:#080e14;border:1px solid #43515f;border-radius:17px}.fd-chat-compose-inner textarea{flex:1;min-height:40px;max-height:110px;resize:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:10px 2px!important;font-size:13px;line-height:1.4}.fd-chat-send{flex:0 0 40px;width:40px;height:40px;border:0;border-radius:13px;background:linear-gradient(145deg,#f0444c,#a9131d);color:#fff;font-size:21px;font-weight:900;box-shadow:0 4px 12px #e3262e55}.fd-chat-send:disabled{opacity:.6}.fd-chat-hint{display:flex;justify-content:space-between;gap:8px;margin:8px 3px 0;color:#8997a4;font-size:9px}.fd-chat-hint span{text-align:right}
 @media(max-width:420px){.fd-chat-feed{padding:12px 8px}.fd-chat-row{max-width:98%}.fd-chat-hint{font-size:8px}.fd-chat-live{font-size:8px;padding:5px 6px}}
 
+
+/* Cinematic FD ON FIRE opening screen */
+#fdWelcomeSplash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#421116 0%,#16090d 42%,#030405 78%);opacity:1;visibility:visible;transition:opacity .85s ease,visibility .85s ease}
+#fdWelcomeSplash.fd-splash-out{opacity:0;visibility:hidden;pointer-events:none}
+#fdWelcomeSplash:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,#ff352d22,transparent,#ffb34718,transparent);animation:fdSplashSpin 9s linear infinite}
+#fdWelcomeSplash:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff05 4px);pointer-events:none}
+.fd-splash-content{position:relative;z-index:2;text-align:center;padding:28px 20px;animation:fdSplashRise 1.1s cubic-bezier(.2,.8,.2,1) both}
+.fd-splash-emblem{width:170px;height:170px;margin:0 auto 24px;border:3px solid #ff454b;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#4a1b20 0%,#111318 68%,#050607 100%);box-shadow:0 0 0 7px #e3262e18,0 0 35px #ff202c99,inset 0 0 28px #ff3b332b;animation:fdEmblemPulse 2s ease-in-out infinite}
+.fd-splash-emblem svg{width:108px;height:108px;filter:drop-shadow(0 0 13px #ff6b32);overflow:visible}
+.fd-splash-emblem .fire-tongue{fill:#ff5b32;animation:fdFlameDance .8s ease-in-out infinite alternate;transform-origin:50% 90%}
+.fd-splash-emblem .fire-tongue-center{fill:#ffb12e;animation-delay:.15s}
+.fd-splash-emblem .fire-core{fill:#fff0a6;filter:drop-shadow(0 0 8px #ffb12e)}
+.fd-splash-title{font-size:clamp(36px,9vw,58px);font-weight:1000;letter-spacing:2px;line-height:1;color:#fff;text-shadow:0 3px 8px #000,0 0 24px #ff292f88}
+.fd-splash-title span{color:#ff343d;font-style:italic}
+.fd-splash-tag{margin-top:13px;color:#f1c4c4;font-size:11px;font-weight:900;letter-spacing:4px}
+.fd-splash-rule{width:120px;height:3px;margin:24px auto;background:linear-gradient(90deg,transparent,#ff4148,transparent);box-shadow:0 0 14px #ff4148}
+.fd-splash-welcome{font-size:17px;font-weight:850;letter-spacing:3px;color:#fff;text-transform:uppercase;animation:fdWelcomeGlow 1.8s ease-in-out infinite}
+.fd-splash-sub{margin-top:10px;color:#b8a7aa;font-size:10px;letter-spacing:2px}
+.fd-splash-enter{margin-top:25px;border:1px solid #ff555d;background:#e3262e20;color:#fff;border-radius:30px;padding:10px 22px;font-size:10px;font-weight:900;letter-spacing:2px}
+@keyframes fdSplashSpin{to{transform:rotate(360deg)}}
+@keyframes fdSplashRise{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fdEmblemPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 7px #e3262e18,0 0 30px #ff202c77,inset 0 0 28px #ff3b332b}50%{transform:scale(1.045);box-shadow:0 0 0 13px #e3262e10,0 0 55px #ff202cbb,inset 0 0 35px #ff3b3355}}
+@keyframes fdFlameDance{from{transform:skewX(-3deg) scaleY(.96)}to{transform:skewX(3deg) scaleY(1.06)}}
+@keyframes fdWelcomeGlow{0%,100%{text-shadow:0 0 5px #ff3030}50%{text-shadow:0 0 18px #ff3030,0 0 32px #ff303077}}
+
 </style>
 
 </head>
 
 <body>
+<div id="fdWelcomeSplash" role="status" aria-label="Welcome to FD ON FIRE">
+  <div class="fd-splash-content">
+    <div class="fd-splash-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="fire-tongue fire-tongue-left" d="M15 48C4 37 13 29 18 19c0 9 8 11 5 20 7-6 7-13 5-20 12 12 13 22 5 29H15Z"/><path class="fire-tongue fire-tongue-center" d="M25 48C16 37 28 29 31 10c3 10 14 16 11 28 5-4 6-9 5-13 9 11 5 22-3 26H25Z"/><path class="fire-tongue fire-tongue-right" d="M42 49c-3-8 5-12 8-20 1 7 8 12 3 20H42Z"/><path class="fire-core" d="M25 49c-5-8 5-12 7-20 1 6 8 10 5 20H25Z"/></svg></div>
+    <div class="fd-splash-title">FD <span>ON FIRE</span></div>
+    <div class="fd-splash-tag">TRACK · MANAGE · RESPOND</div>
+    <div class="fd-splash-rule"></div>
+    <div class="fd-splash-welcome">WELCOME TO FD ON FIRE</div>
+    <div class="fd-splash-sub">YOUR DEPARTMENT. ONE COMMAND CENTER.</div>
+    <button class="fd-splash-enter" type="button" onclick="dismissFDWelcomeSplash(true)">ENTER APP</button>
+  </div>
+</div>
 
 <header class="topbar">
 
@@ -802,19 +838,25 @@ async function checkResult(result){
 
 // FD ON FIRE welcome voice
 let fdWelcomeVoicePlayed=false;
+let fdWelcomeVoiceUtterance=null;
 function playFDWelcomeVoice(){
   if(fdWelcomeVoicePlayed || !("speechSynthesis" in window))return;
   fdWelcomeVoicePlayed=true;
   try{
-    window.speechSynthesis.cancel();
-    const greeting=new SpeechSynthesisUtterance("Welcome to F D on Fire. Your department command center is ready. Stay safe, and thank you for serving.");
-    greeting.lang="en-US";
-    greeting.rate=0.92;
-    greeting.pitch=0.82;
-    greeting.volume=1;
+    const greeting=new SpeechSynthesisUtterance("Welcome to F D on Fire.");
+    greeting.lang="en-US";greeting.rate=0.88;greeting.pitch=0.78;greeting.volume=1;
+    fdWelcomeVoiceUtterance=greeting;
     window.speechSynthesis.speak(greeting);
   }catch(error){console.warn("Welcome voice unavailable",error);}
 }
+function dismissFDWelcomeSplash(fromTap=false){
+  const splash=document.getElementById("fdWelcomeSplash");
+  if(!splash)return;
+  if(fromTap && !fdWelcomeVoicePlayed)playFDWelcomeVoice();
+  splash.classList.add("fd-splash-out");
+  setTimeout(()=>splash.remove(),900);
+}
+
 
 // AUTHENTICATION
 
@@ -968,7 +1010,6 @@ async function startApp(){
     el("topStatus").textContent="DEPARTMENT CONNECTED";
 
     show("dashboardScreen");
-    playFDWelcomeVoice();
     applyDashboardSettings();
 
     const managementAccess=await db.rpc("fd_can_access_firefighter_management",{_department_id:deptId()});
@@ -1104,7 +1145,11 @@ function loadAppearance(){
   try{theme=localStorage.getItem("fd-on-fire-appearance")||"default"}catch(e){}
   setAppearance(theme);
 }
-document.addEventListener("DOMContentLoaded",loadAppearance);
+document.addEventListener("DOMContentLoaded",()=>{
+  loadAppearance();
+  playFDWelcomeVoice();
+  setTimeout(()=>dismissFDWelcomeSplash(false),4800);
+});
 
 async function toggleCalendar(){
   const pop=el("calendarPopover");
