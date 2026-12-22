@@ -2094,6 +2094,78 @@ async function saveApparatusCheck(){
 }
 
 // TRAINING AND CERTIFICATIONS
+let academyQuiz=null;
+let academyQuestionIndex=0;
+let academyAnswers=[];
+let academyAnswered=false;
+
+async function generateAcademyQuiz(){
+  const button=el("academyGenerateButton");
+  const message=el("academyMessage");
+  const area=el("academyQuizArea");
+  if(button){button.disabled=true;button.textContent="GENERATING YOUR QUIZ...";}
+  if(message){message.className="message";message.textContent="AI is building a new quiz. This can take a few seconds.";}
+  if(area)area.innerHTML="";
+  try{
+    const {data,error}=await db.functions.invoke("fd-academy-generate",{
+      body:{department_id:deptId(),category:el("academyCategory").value,difficulty:el("academyDifficulty").value}
+    });
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    academyQuiz=data;academyQuestionIndex=0;academyAnswers=[];academyAnswered=false;
+    if(message){message.className="message success";message.textContent="Your new AI quiz is ready!";}
+    renderAcademyQuestion();
+  }catch(error){
+    if(message){message.className="message";message.textContent=error.message||"Could not generate a quiz.";}
+  }finally{
+    if(button){button.disabled=false;button.textContent="⚡ GENERATE NEW AI QUIZ";}
+  }
+}
+
+function renderAcademyQuestion(){
+  const area=el("academyQuizArea");
+  if(!area||!academyQuiz)return;
+  const q=academyQuiz.questions[academyQuestionIndex];
+  if(!q)return;
+  const selected=academyAnswers[academyQuestionIndex];
+  const progress=academyQuestionIndex+1;
+  let options=q.options.map((option,index)=>{
+    const isSelected=selected===index;
+    const style="display:block;width:100%;text-align:left;margin:8px 0;padding:13px;border-radius:11px;border:1px solid "+(academyAnswered&&index===q.correct_index?"#45c47a":isSelected?"#e34a50":"#435363")+";background:"+(academyAnswered&&index===q.correct_index?"#173b2a":isSelected?"#51242a":"#202a35")+";color:#fff";
+    return '<button '+(academyAnswered?'disabled':'')+' style="'+style+'" onclick="answerAcademyQuestion('+index+')">'+String.fromCharCode(65+index)+'. '+escapeHTML(option)+'</button>';
+  }).join("");
+  const feedback=academyAnswered
+    ? '<div class="notice" style="border-color:'+(selected===q.correct_index?'#45c47a':'#d79b42')+';background:'+(selected===q.correct_index?'#173b2a':'#382b18')+'"><b>'+(selected===q.correct_index?'CORRECT':'NOT QUITE')+'</b><p>'+escapeHTML(q.explanation)+'</p></div>'
+    : '<p class="small">Choose the best answer to see the explanation.</p>';
+  area.innerHTML='<div class="record" style="border-color:#a52b34"><div class="rowline"><b>'+escapeHTML(academyQuiz.title||"FD ON FIRE Academy")+'</b><span class="pill">'+progress+' / '+academyQuiz.questions.length+'</span></div><div style="height:6px;background:#303d49;border-radius:8px;margin:10px 0 16px"><div style="height:6px;width:'+(progress/academyQuiz.questions.length*100)+'%;background:#e3262e;border-radius:8px"></div></div><h3>'+escapeHTML(q.question)+'</h3>'+options+feedback+(academyAnswered?'<button class="btn" onclick="nextAcademyQuestion()">'+(progress===academyQuiz.questions.length?'FINISH QUIZ':'NEXT QUESTION')+'</button>':'')+'</div>';
+}
+
+function answerAcademyQuestion(index){
+  if(!academyQuiz||academyAnswered)return;
+  academyAnswers[academyQuestionIndex]=index;academyAnswered=true;renderAcademyQuestion();
+}
+
+async function nextAcademyQuestion(){
+  if(!academyQuiz||!academyAnswered)return;
+  if(academyQuestionIndex<academyQuiz.questions.length-1){
+    academyQuestionIndex++;academyAnswered=false;renderAcademyQuestion();return;
+  }
+  const score=academyAnswers.reduce((sum,answer,index)=>sum+(answer===academyQuiz.questions[index].correct_index?1:0),0);
+  const total=academyQuiz.questions.length;
+  const area=el("academyQuizArea");
+  if(area)area.innerHTML='<div class="record"><h2>QUIZ COMPLETE</h2><div class="quickstats"><div class="stat"><b>'+score+'/'+total+'</b><span>YOUR SCORE</span></div><div class="stat"><b>'+Math.round(score/total*100)+'%</b><span>RESULT</span></div><div class="stat"><b>'+(score===total?'PERFECT':score>=4?'GREAT WORK':'KEEP PRACTICING')+'</b><span>PERFORMANCE</span></div></div><p class="small">Review the explanations above by generating another quiz. Keep practicing and follow your department's training standards.</p><button class="btn" onclick="generateAcademyQuiz()">GENERATE ANOTHER QUIZ</button></div>';
+  try{
+    const {error}=await db.from("fd_academy_attempts").insert({
+      quiz_id:academyQuiz.quiz_id,department_id:deptId(),user_id:currentUser.id,
+      score,total,answers:academyAnswers
+    });
+    if(error)throw error;
+  }catch(error){
+    const message=el("academyMessage");
+    if(message)message.textContent="Quiz completed, but the score could not be saved: "+error.message;
+  }
+}
+
 async function loadTrainingRecords(){
   const [recordsResult,membersResult]=await Promise.all([
     db.from("fd_training_records").select("*").eq("department_id",deptId()).order("completed_on",{ascending:false}).limit(150),
@@ -2150,7 +2222,15 @@ async function loadTrainingRecords(){
     <button class="btn" onclick="saveTrainingRecord()">Save Certification</button>
   `);
   const expiring=mine.filter(r=>r.expires_on&&new Date(r.expires_on+"T23:59:59")>=new Date()&&new Date(r.expires_on+"T00:00:00")<=new Date(Date.now()+90*86400000)).length;
-  setModuleContent(modulePanel("Training Summary",`
+  setModuleContent(modulePanel("AI Fire & EMS Academy",`
+    <p class="small">Generate a fresh six-question quiz whenever you want. Questions are created by AI and saved to your department's private Academy.</p>
+    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
+    ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
+    <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ GENERATE NEW AI QUIZ</button>
+    <p id="academyMessage" class="message"></p>
+    <div id="academyQuizArea"></div>
+    <p class="small">Training aid only—not a certification or substitute for instructor-led training, medical direction, or current department protocols. EMS questions are limited to BLS / EMT-level learning.</p>
+  `)+modulePanel("Training Summary",`
     <div class="quickstats"><div class="stat"><b>${mine.length}</b><span>RECORDS</span></div><div class="stat"><b>${hours.toFixed(1)}</b><span>TRAINING HOURS</span></div><div class="stat"><b>${expiring}</b><span>EXPIRING IN 90 DAYS</span></div></div>
     <p class="small">${isChief()?"Showing department training and certification records.":"Showing your personal training and certification records."} The Chief can review department-wide expiration dates.</p>
   `)+addForm+modulePanel("Training & Certification Records",html));
