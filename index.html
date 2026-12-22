@@ -427,6 +427,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
           <button class="appearance-choice" data-theme="neon-purple" onclick="setAppearance('neon-purple')"><span class="swatch swatch-neon-purple"></span>Neon Purple</button>
           <button class="appearance-choice" data-theme="neon-green" onclick="setAppearance('neon-green')"><span class="swatch swatch-neon-green"></span>Neon Green</button>
         </div>
+        <button class="appearance-choice" style="justify-content:center;margin-top:10px;border-color:#e3262e;font-weight:800" onclick="document.getElementById('appearancePopover').classList.add('hidden');showModule('Settings')">OPEN ALL SETTINGS →</button>
       </div>
     </div>
 
@@ -584,7 +585,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <button id="firefighterManagementTile" class="tile hidden" onclick="showModule('Firefighter Management')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="13" r="6"/><path d="M12 39c0-8 5-13 12-13s12 5 12 13zM34 10h9M38.5 5.5v9"/></svg></span><span><strong>Firefighter Management</strong><small>Authorized personnel management</small></span></button>
 
 
-    <button class="tile" onclick="showModule('Settings')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M37.4 10.6l-4.2 4.2M14.8 33.2l-4.2 4.2"/></svg></span><span><strong>Settings</strong><small>Dashboard, department rules &amp; alert sounds</small></span></button>
+    
   </div>
 
   <div class="panel">
