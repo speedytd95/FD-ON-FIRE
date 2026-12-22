@@ -439,7 +439,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <div class="fd-splash-rule"></div>
     <div class="fd-splash-welcome">WELCOME TO FD ON FIRE</div>
     <div class="fd-splash-sub">YOUR DEPARTMENT. ONE COMMAND CENTER.</div>
-    <button class="fd-splash-enter" type="button" onclick="dismissFDWelcomeSplash(true)">ENTER APP</button>
+    <button class="fd-splash-enter" type="button" onclick="dismissFDWelcomeSplash(true)">TAP TO ENTER · PLAY WELCOME</button>
   </div>
 </div>
 
@@ -852,7 +852,24 @@ function playFDWelcomeVoice(){
 function dismissFDWelcomeSplash(fromTap=false){
   const splash=document.getElementById("fdWelcomeSplash");
   if(!splash)return;
-  if(fromTap && !fdWelcomeVoicePlayed)playFDWelcomeVoice();
+  if(fromTap && !fdWelcomeVoicePlayed && ("speechSynthesis" in window)){
+    try{
+      fdWelcomeVoicePlayed=true;
+      const greeting=new SpeechSynthesisUtterance("Welcome to F D on Fire.");
+      greeting.lang="en-US";greeting.rate=0.88;greeting.pitch=0.78;greeting.volume=1;
+      greeting.onend=()=>hideFDWelcomeSplash();
+      greeting.onerror=()=>hideFDWelcomeSplash();
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(greeting);
+      setTimeout(()=>hideFDWelcomeSplash(),4500);
+      return;
+    }catch(error){console.warn("Welcome voice unavailable",error);}
+  }
+  hideFDWelcomeSplash();
+}
+function hideFDWelcomeSplash(){
+  const splash=document.getElementById("fdWelcomeSplash");
+  if(!splash)return;
   splash.classList.add("fd-splash-out");
   setTimeout(()=>splash.remove(),900);
 }
@@ -1147,8 +1164,6 @@ function loadAppearance(){
 }
 document.addEventListener("DOMContentLoaded",()=>{
   loadAppearance();
-  playFDWelcomeVoice();
-  setTimeout(()=>dismissFDWelcomeSplash(false),4800);
 });
 
 async function toggleCalendar(){
