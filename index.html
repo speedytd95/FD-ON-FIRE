@@ -583,6 +583,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button id="firefighterManagementTile" class="tile hidden" onclick="showModule('Firefighter Management')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="13" r="6"/><path d="M12 39c0-8 5-13 12-13s12 5 12 13zM34 10h9M38.5 5.5v9"/></svg></span><span><strong>Firefighter Management</strong><small>Authorized personnel management</small></span></button>
 
+
+    <button class="tile" onclick="showModule('Settings')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M37.4 10.6l-4.2 4.2M14.8 33.2l-4.2 4.2"/></svg></span><span><strong>Settings</strong><small>Dashboard, department rules &amp; alert sounds</small></span></button>
   </div>
 
   <div class="panel">
@@ -928,6 +930,7 @@ async function startApp(){
     el("topStatus").textContent="DEPARTMENT CONNECTED";
 
     show("dashboardScreen");
+    applyDashboardSettings();
 
     const managementAccess=await db.rpc("fd_can_access_firefighter_management",{_department_id:deptId()});
     if(el("firefighterManagementTile"))el("firefighterManagementTile").classList.toggle("hidden",managementAccess.error||managementAccess.data!==true);
@@ -1151,6 +1154,7 @@ async function postCalendarEvent(event){
   calendarSelectedDate=event_date;
   calendarMonth=new Date(Number(event_date.slice(0,4)),Number(event_date.slice(5,7))-1,1);
   await refreshCalendar();
+  playSavedFDAlert();
 }
 
 async function editCalendarEvent(id){
@@ -1180,6 +1184,66 @@ async function deleteCalendarEvent(id){
   const {error}=await db.from("fd_department_events").delete().eq("id",id).eq("department_id",deptId());
   if(error){alert("Could not delete event: "+error.message);return;}
   await refreshCalendar();
+}
+
+// FD ON FIRE SETTINGS — personal controls stored on this device
+const fdSettingKey=()=> "fd-on-fire-settings-"+(deptId()||"local")+"-"+(currentUser?.id||"guest");
+function readFDSettings(){
+  try{return JSON.parse(localStorage.getItem(fdSettingKey())||"{}");}catch(e){return {};}
+}
+function writeFDSettings(value){localStorage.setItem(fdSettingKey(),JSON.stringify(value));}
+const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","Announcements","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
+function loadFDSettings(){
+  const cfg=readFDSettings(),hidden=cfg.hiddenModules||[],tone=cfg.alertTone||"truck";
+  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","Announcements":"Announcements","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
+  const choices=fdDashboardModules.map(n=>'<label style="display:flex;align-items:center;gap:10px;margin:9px 0"><input type="checkbox" style="width:auto" '+(!hidden.includes(n)?"checked":"")+' onchange="setDashboardModule(\''+n.replace(/'/g,"\\'")+'\',this.checked)"><span>'+escapeHTML(labels[n])+'</span></label>').join("");
+  const rules=cfg.rules||"";
+  setModuleContent(
+    modulePanel("1 · Custom Dashboard",'<p class="small">Choose which tiles appear on your dashboard. These preferences apply to your account on this device.</p>'+choices)+
+    modulePanel("2 · Department Rules & Procedures",'<p class="small">Keep your department rules and reminders in one place. This draft is currently saved on this device only; it is not shared with other members yet.</p><label for="fdDepartmentRules">DEPARTMENT RULES / PROCEDURES</label><textarea id="fdDepartmentRules" placeholder="Add response procedures, expectations, and department-specific reminders...">'+escapeHTML(rules)+'</textarea><button class="btn secondary" onclick="saveDepartmentRules()">Save Rules on This Device</button>')+
+    modulePanel("3 · Department Alert Sounds",'<p class="small">Choose a sound and preview it. The sound can play on this device after you publish an announcement or add a calendar event. Phone-wide alerts to other members require a separate push-notification setup.</p>'+selectField("fdAlertTone","ALERT SOUND",'<option value="truck" '+(tone==="truck"?"selected":"")+'>Fire truck air horn</option><option value="train" '+(tone==="train"?"selected":"")+'>Train horn</option><option value="bell" '+(tone==="bell"?"selected":"")+'>Fire station bell</option><option value="siren" '+(tone==="siren"?"selected":"")+'>Fire truck siren</option>')+'<button class="btn secondary" onclick="previewFDAlert()">▶ Preview Selected Sound</button><p id="fdSettingsMessage" class="message"></p>')
+  );
+}
+function setDashboardModule(name,visible){
+  const cfg=readFDSettings();cfg.hiddenModules=cfg.hiddenModules||[];
+  cfg.hiddenModules=visible?cfg.hiddenModules.filter(x=>x!==name):[...new Set([...cfg.hiddenModules,name])];
+  writeFDSettings(cfg);applyDashboardSettings();
+}
+function applyDashboardSettings(){
+  const hidden=readFDSettings().hiddenModules||[];
+  document.querySelectorAll("#dashboardScreen .grid .tile").forEach(tile=>{
+    const match=tile.getAttribute("onclick")?.match(/showModule\('([^']+)'\)/);
+    if(match)tile.style.display=hidden.includes(match[1])?"none":"";
+  });
+}
+function saveDepartmentRules(){
+  const cfg=readFDSettings();cfg.rules=el("fdDepartmentRules")?.value||"";writeFDSettings(cfg);
+  msg("fdSettingsMessage","Rules saved on this device.","success");
+}
+function selectedFDAlert(){
+  const cfg=readFDSettings();return el("fdAlertTone")?.value||cfg.alertTone||"truck";
+}
+function previewFDAlert(){
+  const tone=selectedFDAlert(),cfg=readFDSettings();cfg.alertTone=tone;writeFDSettings(cfg);playFDAlert(tone);
+  msg("fdSettingsMessage","Playing "+({truck:"fire truck air horn",train:"train horn",bell:"fire station bell",siren:"fire truck siren"}[tone]||"alert sound")+".","success");
+}
+function playFDAlert(tone){
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+    const ctx=new Ctx(),now=ctx.currentTime;
+    const notes=tone==="bell"?[880,660,880,660]:tone==="siren"?[620,900,620,900]:tone==="train"?[190,150,190]:[310,240,310];
+    notes.forEach((f,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain(),start=now+i*(tone==="bell"?.23:.34);
+      osc.type=tone==="bell"?"sine":"sawtooth";osc.frequency.setValueAtTime(f,start);
+      if(tone==="siren")osc.frequency.linearRampToValueAtTime(i%2?620:900,start+.3);
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(tone==="bell"?.12:.2,start+.035);gain.gain.exponentialRampToValueAtTime(.0001,start+.29);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+.31);
+    });
+    setTimeout(()=>ctx.close(),1900);
+  }catch(e){}
+}
+function playSavedFDAlert(){
+  const cfg=readFDSettings();playFDAlert(cfg.alertTone||"truck");
 }
 
 // MODULE NAVIGATION
@@ -1214,6 +1278,7 @@ async function showModule(name){
     "Department Treasury":"Department financial records and transaction ledger",
     "Firefighter Management":"Restricted personnel management center",
     "Feedback & Support":"Send feedback, review reports, and find troubleshooting help",
+    "Settings":"Personal dashboard, department rules, and alert preferences",
 
 
   };
@@ -1234,6 +1299,7 @@ async function showModule(name){
     else if(name==="Apparatus Checks")await loadApparatusChecks();
     else if(name==="Training & Certifications")await loadTrainingRecords();
     else if(name==="Announcements")await loadAnnouncements();
+    else if(name==="Settings")await loadFDSettings();
 
     else if(name==="Apparatus")await loadApparatus();
 
@@ -2093,6 +2159,7 @@ async function saveAnnouncement(){
     });
     if(error)throw error;
     msg("moduleMessage","Announcement published to your department.","success");
+    playSavedFDAlert();
     await loadAnnouncements();
   }catch(error){showError(error);}
 }
