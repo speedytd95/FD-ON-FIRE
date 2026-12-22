@@ -340,6 +340,24 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
   .grid{gap:16px !important}
 }
 
+
+
+/* Animated firefighter flame emblem */
+.brandmark.fire-brandmark{
+  position:relative!important;overflow:hidden!important;
+  background:radial-gradient(circle at 50% 60%,#292b30 0%,#11151a 64%,#050607 100%)!important;
+  border:3px solid #ef343d!important;
+  box-shadow:0 0 15px #e3262e99,inset 0 0 0 3px #d9a14a66!important;
+}
+.fire-mark{width:78%;height:78%;overflow:visible;filter:drop-shadow(0 0 5px #ff4b12);}
+.fire-tongue{fill:#f04416;stroke:#ff9a22;stroke-width:1.1;stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 100%;animation:fdFlameDance .72s ease-in-out infinite alternate;}
+.fire-tongue-center{fill:#ff4b0b;animation-duration:.53s;}
+.fire-tongue-left{animation-delay:-.31s;}
+.fire-tongue-right{animation-delay:-.48s;animation-duration:.81s;}
+.fire-core{fill:#ffd34c;transform-box:fill-box;transform-origin:50% 100%;animation:fdFlameCore .48s ease-in-out infinite alternate;}
+@keyframes fdFlameDance{0%{transform:skewX(-7deg) scaleY(.84) translateY(2px);opacity:.83}45%{transform:skewX(4deg) scaleY(1.08);opacity:1}100%{transform:skewX(-3deg) scaleY(.93) translateY(-1px);opacity:.9}}
+@keyframes fdFlameCore{from{transform:scaleY(.82) scaleX(.94);opacity:.78}to{transform:scaleY(1.12) scaleX(1.05);opacity:1}}
+@media(prefers-reduced-motion:reduce){.fire-tongue,.fire-core{animation:none!important}}
 </style>
 
 </head>
@@ -352,7 +370,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <div class="brand">
 
-      <div class="brandmark">FD</div>
+      <div class="brandmark fire-brandmark" aria-label="Animated firefighter flame emblem"><svg class="fire-mark" viewBox="0 0 64 64" role="img" aria-hidden="true"><path class="fire-tongue fire-tongue-left" d="M15 48C4 37 13 29 18 19c0 9 8 11 5 20 7-6 7-13 5-20 12 12 13 22 5 29H15Z"/><path class="fire-tongue fire-tongue-center" d="M25 48C16 37 28 29 31 10c3 10 14 16 11 28 5-4 6-9 5-13 9 11 5 22-3 26H25Z"/><path class="fire-tongue fire-tongue-right" d="M42 49c-3-8 5-12 8-20 1 7 8 12 3 20H42Z"/><path class="fire-core" d="M25 49c-5-8 5-12 7-20 1 6 8 10 5 20H25Z"/></svg></div>
 
       <div>
 
@@ -380,7 +398,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
   <div class="authbrand">
 
-    <div class="brandmark">FD</div>
+    <div class="brandmark fire-brandmark" aria-label="Animated firefighter flame emblem"><svg class="fire-mark" viewBox="0 0 64 64" role="img" aria-hidden="true"><path class="fire-tongue fire-tongue-left" d="M15 48C4 37 13 29 18 19c0 9 8 11 5 20 7-6 7-13 5-20 12 12 13 22 5 29H15Z"/><path class="fire-tongue fire-tongue-center" d="M25 48C16 37 28 29 31 10c3 10 14 16 11 28 5-4 6-9 5-13 9 11 5 22-3 26H25Z"/><path class="fire-tongue fire-tongue-right" d="M42 49c-3-8 5-12 8-20 1 7 8 12 3 20H42Z"/><path class="fire-core" d="M25 49c-5-8 5-12 7-20 1 6 8 10 5 20H25Z"/></svg></div>
 
     <div class="brandname">FD <span>ON FIRE</span></div>
 
