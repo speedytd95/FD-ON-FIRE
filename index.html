@@ -365,6 +365,12 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 :root[data-fd-theme="red"]{--bg:#260d12;--panel:#38151c;--panel2:#4b2029;--line:#71333d}
 :root[data-fd-theme="green"]{--bg:#0b2119;--panel:#143328;--panel2:#1c4536;--line:#315e4a}
 :root[data-fd-theme="light"]{--bg:#e8edf2;--panel:#ffffff;--panel2:#f0f3f6;--line:#c5ced8;--white:#17212b;--muted:#536170}
+:root[data-fd-theme="neon-blue"]{--bg:#061426;--panel:#0b2038;--panel2:#102d4d;--line:#087fbd;--red:#00d9ff;--green:#3fffd0}
+:root[data-fd-theme="neon-pink"]{--bg:#1b0719;--panel:#2b0d2b;--panel2:#40123c;--line:#b72b9d;--red:#ff35c6;--green:#6dffdc}
+:root[data-fd-theme="neon-purple"]{--bg:#100923;--panel:#1d1238;--panel2:#2b1a4b;--line:#7044c7;--red:#b76cff;--green:#74f7ff}
+:root[data-fd-theme="neon-green"]{--bg:#061a12;--panel:#0c2a1c;--panel2:#123b28;--line:#168b50;--red:#39ff88;--green:#b8ff45}
+:root[data-fd-theme^="neon-"] .appearance-toggle{border-color:var(--red);box-shadow:0 0 16px var(--red),inset 0 0 10px #ffffff12}
+:root[data-fd-theme^="neon-"] .appearance-choice.active{border-color:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 55%,transparent)}
 .appearance-anchor{position:relative;flex:0 0 auto}
 .appearance-toggle{width:54px;height:54px;display:grid;place-items:center;border:2px solid #e3262e;border-radius:16px;background:linear-gradient(145deg,#20262d,#080a0d);color:#fff;font-size:31px;line-height:1;cursor:pointer;box-shadow:0 0 13px #e3262e22}
 .appearance-popover{position:absolute;z-index:1000;right:0;top:calc(100% + 10px);width:220px;padding:15px;border:1px solid #e3262e;border-radius:15px;background:#111820;color:#f5f7fa;box-shadow:0 12px 35px #000b}
@@ -374,7 +380,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 .appearance-choice{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid #3b4652;border-radius:9px;background:#1b242e;color:#fff;text-align:left;font-size:13px;cursor:pointer}
 .appearance-choice.active{border:2px solid #ff4b52;background:#29313b}
 .swatch{width:22px;height:22px;border-radius:6px;border:1px solid #ffffff55;flex:0 0 auto}
-.swatch-default{background:#0d1116}.swatch-blue{background:#102b43}.swatch-red{background:#38151c}.swatch-green{background:#143328}.swatch-light{background:#e8edf2}
+.swatch-default{background:#0d1116}.swatch-blue{background:#102b43}.swatch-red{background:#38151c}.swatch-green{background:#143328}.swatch-light{background:#e8edf2}.swatch-neon-blue{background:linear-gradient(135deg,#061426,#00d9ff)}.swatch-neon-pink{background:linear-gradient(135deg,#1b0719,#ff35c6)}.swatch-neon-purple{background:linear-gradient(135deg,#100923,#b76cff)}.swatch-neon-green{background:linear-gradient(135deg,#061a12,#39ff88)}
 @media(max-width:520px){.appearance-toggle{width:44px;height:44px;font-size:26px;border-radius:13px}.appearance-popover{right:0;width:205px}}
 </style>
 
@@ -416,6 +422,10 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
           <button class="appearance-choice" data-theme="red" onclick="setAppearance('red')"><span class="swatch swatch-red"></span>Firehouse Red</button>
           <button class="appearance-choice" data-theme="green" onclick="setAppearance('green')"><span class="swatch swatch-green"></span>Forest Green</button>
           <button class="appearance-choice" data-theme="light" onclick="setAppearance('light')"><span class="swatch swatch-light"></span>Light</button>
+          <button class="appearance-choice" data-theme="neon-blue" onclick="setAppearance('neon-blue')"><span class="swatch swatch-neon-blue"></span>Neon Blue</button>
+          <button class="appearance-choice" data-theme="neon-pink" onclick="setAppearance('neon-pink')"><span class="swatch swatch-neon-pink"></span>Neon Pink</button>
+          <button class="appearance-choice" data-theme="neon-purple" onclick="setAppearance('neon-purple')"><span class="swatch swatch-neon-purple"></span>Neon Purple</button>
+          <button class="appearance-choice" data-theme="neon-green" onclick="setAppearance('neon-green')"><span class="swatch swatch-neon-green"></span>Neon Green</button>
         </div>
       </div>
     </div>
@@ -1040,7 +1050,7 @@ function toggleAppearance(){
   pop.classList.toggle("hidden");
 }
 function setAppearance(theme){
-  const allowed=["default","blue","red","green","light"];
+  const allowed=["default","blue","red","green","light","neon-blue","neon-pink","neon-purple","neon-green"];
   if(!allowed.includes(theme))return;
   if(theme==="default")document.documentElement.removeAttribute("data-fd-theme");
   else document.documentElement.setAttribute("data-fd-theme",theme);
