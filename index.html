@@ -578,6 +578,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Reports')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M9 40V8h30v32zM16 32V23M24 32V16M32 32V20M14 37h20"/></svg></span><span><strong>Reports</strong><small>Activity and data summaries</small></span></button>
 
+    <button class="tile" onclick="showModule('Department Chat')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M7 9h34v24H21l-10 8v-8H7zM14 18h20M14 25h14"/></svg></span><span><strong>Department Chat</strong><small>Talk with your department members</small></span></button>
+
     <button class="tile" onclick="showModule('Chief’s Section')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M24 5 29 17l13 1-10 9 3 14-11-7-11 7 3-14-10-9 13-1zM18 21h12"/></svg></span><span><strong>Chief’s Section</strong><small>Restricted department controls</small></span></button>
 
     <button class="tile" onclick="showModule('Department Treasury')"><span class="tileicon"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="12" rx="15" ry="6"/><path d="M9 12v24c0 4 30 4 30 0V12M9 20c0 5 30 5 30 0M9 28c0 5 30 5 30 0M24 17v17M20 22h8"/></svg></span><span><strong>Department Treasury</strong><small>Restricted financial records</small></span></button>
@@ -1193,10 +1195,10 @@ function readFDSettings(){
   try{return JSON.parse(localStorage.getItem(fdSettingKey())||"{}");}catch(e){return {};}
 }
 function writeFDSettings(value){localStorage.setItem(fdSettingKey(),JSON.stringify(value));}
-const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","Announcements","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
+const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","Announcements","Department Chat","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
 function loadFDSettings(){
   const cfg=readFDSettings(),hidden=cfg.hiddenModules||[],tone=cfg.alertTone||"truck";
-  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","Announcements":"Announcements","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
+  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","Announcements":"Announcements","Department Chat":"Department Chat","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
   const choices=fdDashboardModules.map(n=>'<label style="display:flex;align-items:center;gap:10px;margin:9px 0"><input type="checkbox" style="width:auto" '+(!hidden.includes(n)?"checked":"")+' onchange="setDashboardModule(\''+n.replace(/'/g,"\\'")+'\',this.checked)"><span>'+escapeHTML(labels[n])+'</span></label>').join("");
   const rules=cfg.rules||"";
   setModuleContent(
@@ -1269,6 +1271,7 @@ async function showModule(name){
     "Apparatus Checks":"Daily apparatus and equipment inspections",
     "Training & Certifications":"Department training records and certification expirations",
     "Announcements":"Official department announcements",
+    "Department Chat":"Live conversation with members of your department",
 
     "EMS Select":"EMS inventory and usage tracking",
 
@@ -1298,12 +1301,15 @@ async function showModule(name){
 
   try{
 
+    if(departmentChatChannel){db.removeChannel(departmentChatChannel);departmentChatChannel=null;}
+
     if(name==="Fire & EMS Runs")await loadRuns();
 
     else if(name==="Who Is Responding")await loadResponding();
     else if(name==="Apparatus Checks")await loadApparatusChecks();
     else if(name==="Training & Certifications")await loadTrainingRecords();
     else if(name==="Announcements")await loadAnnouncements();
+    else if(name==="Department Chat")await loadDepartmentChat();
     else if(name==="Settings")await loadFDSettings();
 
     else if(name==="Apparatus")await loadApparatus();
@@ -2176,6 +2182,41 @@ async function deleteAnnouncement(id){
     msg("moduleMessage","Announcement deleted.","success");
     await loadAnnouncements();
   }catch(error){showError(error);}
+}
+
+
+ // DEPARTMENT CHAT — private to each department, live updates
+let departmentChatChannel=null;
+async function loadDepartmentChat(){
+  const {data:messages,error}=await db.from("fd_department_chat").select("id,sender_id,message,created_at").eq("department_id",deptId()).order("created_at",{ascending:true}).limit(100);
+  if(error)throw error;
+  const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
+  let profiles=[];
+  if(ids.length){const result=await db.from("profiles").select("id,full_name").in("id",ids);if(result.error)throw result.error;profiles=result.data||[];}
+  const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Department Member");
+  const rows=(messages||[]).map(m=>{
+    const mine=m.sender_id===currentUser.id;
+    return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:9px 0"><div style="max-width:86%;padding:10px 13px;border-radius:14px;background:'+(mine?'#552027':'#202a35')+';border:1px solid '+(mine?'#e3262e':'#3a4652')+'"><div style="font-size:11px;font-weight:800;color:'+(mine?'#ff9aa0':'#b9c6d2')+'">'+escapeHTML(mine?'You':names[m.sender_id]||'Department Member')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0">'+escapeHTML(m.message)+'</div><div style="font-size:10px;color:#9da9b5;text-align:right">'+escapeHTML(new Date(m.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>';
+  }).join("");
+  setModuleContent(modulePanel("Department Chat",'<p class="small">Messages are visible only to signed-in members of this department. Keep patient-identifying or sensitive medical information out of chat.</p><div id="departmentChatMessages" style="height:min(48vh,430px);min-height:220px;overflow-y:auto;padding:8px 10px;background:#0c1219;border:1px solid #303d49;border-radius:12px">'+(rows||noRecords("No messages yet. Start the conversation!"))+'</div><div style="margin-top:12px"><label for="departmentChatInput">MESSAGE</label><textarea id="departmentChatInput" maxlength="2000" rows="3" placeholder="Write a message to your department..." onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendDepartmentChat()}"></textarea><button class="btn" id="departmentChatSend" onclick="sendDepartmentChat()">Send Message</button><p class="small">Press Enter to send · Shift + Enter for a new line</p></div>'));
+  const box=el("departmentChatMessages");if(box)box.scrollTop=box.scrollHeight;
+  if(!departmentChatChannel){
+    departmentChatChannel=db.channel("fd-department-chat-"+deptId()).on("postgres_changes",{event:"INSERT",schema:"public",table:"fd_department_chat",filter:"department_id=eq."+deptId()},()=>{
+      if(currentModule==="Department Chat")loadDepartmentChat().catch(showError);
+    }).subscribe();
+  }
+}
+async function sendDepartmentChat(){
+  const input=el("departmentChatInput"),button=el("departmentChatSend");
+  if(!input||!currentUser||!deptId())return;
+  const message=input.value.trim();if(!message)return;
+  if(button){button.disabled=true;button.textContent="Sending...";}
+  try{
+    const {error}=await db.from("fd_department_chat").insert({department_id:deptId(),sender_id:currentUser.id,message});
+    if(error)throw error;
+    input.value="";await loadDepartmentChat();
+  }catch(error){msg("moduleMessage",error.message||"Could not send message.");}
+  finally{if(button){button.disabled=false;button.textContent="Send Message";}}
 }
 
 // CHIEF'S SECTION
