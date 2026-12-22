@@ -2153,7 +2153,7 @@ async function nextAcademyQuestion(){
   const score=academyAnswers.reduce((sum,answer,index)=>sum+(answer===academyQuiz.questions[index].correct_index?1:0),0);
   const total=academyQuiz.questions.length;
   const area=el("academyQuizArea");
-  if(area)area.innerHTML='<div class="record"><h2>QUIZ COMPLETE</h2><div class="quickstats"><div class="stat"><b>'+score+'/'+total+'</b><span>YOUR SCORE</span></div><div class="stat"><b>'+Math.round(score/total*100)+'%</b><span>RESULT</span></div><div class="stat"><b>'+(score===total?'PERFECT':score>=4?'GREAT WORK':'KEEP PRACTICING')+'</b><span>PERFORMANCE</span></div></div><p class="small">Review the explanations above by generating another quiz. Keep practicing and follow your department's training standards.</p><button class="btn" onclick="generateAcademyQuiz()">GENERATE ANOTHER QUIZ</button></div>';
+  if(area)area.innerHTML='<div class="record"><h2>QUIZ COMPLETE</h2><div class="quickstats"><div class="stat"><b>'+score+'/'+total+'</b><span>YOUR SCORE</span></div><div class="stat"><b>'+Math.round(score/total*100)+'%</b><span>RESULT</span></div><div class="stat"><b>'+(score===total?'PERFECT':score>=4?'GREAT WORK':'KEEP PRACTICING')+'</b><span>PERFORMANCE</span></div></div><p class="small">Review the explanations above by generating another quiz. Keep practicing and follow your department&#39;s training standards.</p><button class="btn" onclick="generateAcademyQuiz()">GENERATE ANOTHER QUIZ</button></div>';
   try{
     const {error}=await db.from("fd_academy_attempts").insert({
       quiz_id:academyQuiz.quiz_id,department_id:deptId(),user_id:currentUser.id,
