@@ -800,6 +800,22 @@ async function checkResult(result){
 
 }
 
+// FD ON FIRE welcome voice
+let fdWelcomeVoicePlayed=false;
+function playFDWelcomeVoice(){
+  if(fdWelcomeVoicePlayed || !("speechSynthesis" in window))return;
+  fdWelcomeVoicePlayed=true;
+  try{
+    window.speechSynthesis.cancel();
+    const greeting=new SpeechSynthesisUtterance("Welcome to F D on Fire. Your department command center is ready. Stay safe, and thank you for serving.");
+    greeting.lang="en-US";
+    greeting.rate=0.92;
+    greeting.pitch=0.82;
+    greeting.volume=1;
+    window.speechSynthesis.speak(greeting);
+  }catch(error){console.warn("Welcome voice unavailable",error);}
+}
+
 // AUTHENTICATION
 
 async function login(){
@@ -952,6 +968,7 @@ async function startApp(){
     el("topStatus").textContent="DEPARTMENT CONNECTED";
 
     show("dashboardScreen");
+    playFDWelcomeVoice();
     applyDashboardSettings();
 
     const managementAccess=await db.rpc("fd_can_access_firefighter_management",{_department_id:deptId()});
