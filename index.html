@@ -382,6 +382,25 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 .swatch{width:22px;height:22px;border-radius:6px;border:1px solid #ffffff55;flex:0 0 auto}
 .swatch-default{background:#0d1116}.swatch-blue{background:#102b43}.swatch-red{background:#38151c}.swatch-green{background:#143328}.swatch-light{background:#e8edf2}.swatch-neon-blue{background:linear-gradient(135deg,#061426,#00d9ff)}.swatch-neon-pink{background:linear-gradient(135deg,#1b0719,#ff35c6)}.swatch-neon-purple{background:linear-gradient(135deg,#100923,#b76cff)}.swatch-neon-green{background:linear-gradient(135deg,#061a12,#39ff88)}
 @media(max-width:520px){.appearance-toggle{width:44px;height:44px;font-size:26px;border-radius:13px}.appearance-popover{right:0;width:205px}}
+
+
+/* Social-style Department Lounge */
+.fd-chat-shell{overflow:hidden;border:1px solid #394653;border-radius:20px;background:linear-gradient(155deg,#17212b,#0d131a);box-shadow:0 15px 35px #0007;margin:14px 0}
+.fd-chat-header{display:flex;align-items:center;gap:12px;padding:15px;background:linear-gradient(110deg,#222d38,#111820);border-bottom:1px solid #35414c}
+.fd-chat-group-icon{width:45px;height:45px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#6b2027,#24151a);border:1px solid #a63a42;font-size:23px;box-shadow:0 0 15px #e3262e30}
+.fd-chat-heading{min-width:0;flex:1}.fd-chat-heading strong{display:block;font-size:15px;font-weight:900}.fd-chat-heading span{display:block;color:#aebac5;font-size:10px;margin-top:4px}.fd-chat-heading span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#38d66a;box-shadow:0 0 8px #38d66a;margin-right:5px}
+.fd-chat-live{font-size:9px;letter-spacing:1px;font-weight:900;color:#ff9da2;border:1px solid #81333a;background:#421d23;border-radius:30px;padding:6px 8px;white-space:nowrap}
+.fd-chat-notice{display:flex;align-items:center;gap:8px;padding:10px 13px;background:#101820;border-bottom:1px solid #2e3b47;color:#b8c4ce;font-size:11px;line-height:1.4}
+.fd-chat-feed{height:min(53vh,490px);min-height:290px;overflow-y:auto;padding:15px 12px;background:radial-gradient(ellipse at 50% 0%,#202b3744,transparent 65%),#0b1117;scroll-behavior:smooth}
+.fd-chat-row{display:flex;align-items:flex-end;gap:8px;margin:13px 0;max-width:94%}.fd-chat-row.mine{margin-left:auto;justify-content:flex-end}
+.fd-chat-avatar{flex:0 0 31px;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#485b6d,#25313d);border:1px solid #718293;color:#fff;font-size:10px;font-weight:950;box-shadow:0 3px 9px #0007}.fd-chat-avatar.own{background:linear-gradient(145deg,#b82c35,#54151c);border-color:#f05a61}
+.fd-chat-message-wrap{min-width:0;max-width:calc(100% - 40px)}.fd-chat-name{font-size:10px;font-weight:850;color:#aebdca;margin:0 0 4px 4px}
+.fd-chat-bubble{padding:10px 13px;border:1px solid #344452;border-radius:15px 15px 15px 4px;background:linear-gradient(145deg,#202d39,#18222c);color:#f3f6f9;font-size:13px;line-height:1.48;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 4px 10px #0003}
+.fd-chat-row.mine .fd-chat-bubble{border-color:#96343c;border-radius:15px 15px 4px 15px;background:linear-gradient(145deg,#65242b,#431a20)}.fd-chat-time{font-size:9px;color:#8493a0;margin:4px 4px 0}.fd-chat-row.mine .fd-chat-time{text-align:right}
+.fd-chat-empty{min-height:245px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#aab6c1;gap:8px}.fd-chat-empty div{font-size:38px}.fd-chat-empty strong{color:#f4f6f8;font-size:15px}.fd-chat-empty span{font-size:11px}
+.fd-chat-composer{padding:12px;background:#111922;border-top:1px solid #34414d}.fd-chat-compose-inner{display:flex;align-items:flex-end;gap:8px;padding:7px 8px 7px 12px;background:#080e14;border:1px solid #43515f;border-radius:17px}.fd-chat-compose-inner textarea{flex:1;min-height:40px;max-height:110px;resize:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:10px 2px!important;font-size:13px;line-height:1.4}.fd-chat-send{flex:0 0 40px;width:40px;height:40px;border:0;border-radius:13px;background:linear-gradient(145deg,#f0444c,#a9131d);color:#fff;font-size:21px;font-weight:900;box-shadow:0 4px 12px #e3262e55}.fd-chat-send:disabled{opacity:.6}.fd-chat-hint{display:flex;justify-content:space-between;gap:8px;margin:8px 3px 0;color:#8997a4;font-size:9px}.fd-chat-hint span{text-align:right}
+@media(max-width:420px){.fd-chat-feed{padding:12px 8px}.fd-chat-row{max-width:98%}.fd-chat-hint{font-size:8px}.fd-chat-live{font-size:8px;padding:5px 6px}}
+
 </style>
 
 </head>
@@ -2185,39 +2204,62 @@ async function deleteAnnouncement(id){
 }
 
 
- // DEPARTMENT CHAT — private to each department, live updates
+ // DEPARTMENT CHAT — private social-style department conversation
 let departmentChatChannel=null;
 async function loadDepartmentChat(){
-  const {data:messages,error}=await db.from("fd_department_chat").select("id,sender_id,message,created_at") .eq("department_id",deptId()).order("created_at",{ascending:false}).limit(100);
+  const {data:messages,error}=await db.from("fd_department_chat")
+    .select("id,sender_id,message,created_at").eq("department_id",deptId())
+    .order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
   (messages||[]).reverse();
   const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
   let profiles=[];
-  if(ids.length){const result=await db.from("profiles").select("id,full_name").in("id",ids);if(result.error)throw result.error;profiles=result.data||[];}
+  if(ids.length){
+    const result=await db.from("profiles").select("id,full_name").in("id",ids);
+    if(result.error)throw result.error;profiles=result.data||[];
+  }
   const names={};profiles.forEach(p=>names[p.id]=p.full_name||"Department Member");
+  const initials=name=>String(name||"FD").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
   const rows=(messages||[]).map(m=>{
     const mine=m.sender_id===currentUser.id;
-    return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:9px 0"><div style="max-width:86%;padding:10px 13px;border-radius:14px;background:'+(mine?'#552027':'#202a35')+';border:1px solid '+(mine?'#e3262e':'#3a4652')+'"><div style="font-size:11px;font-weight:800;color:'+(mine?'#ff9aa0':'#b9c6d2')+'">'+escapeHTML(mine?'You':names[m.sender_id]||'Department Member')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0">'+escapeHTML(m.message)+'</div><div style="font-size:10px;color:#9da9b5;text-align:right">'+escapeHTML(new Date(m.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>';
+    const name=mine?"You":(names[m.sender_id]||"Department Member");
+    const time=new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    return '<article class="fd-chat-row '+(mine?"mine":"")+'">'+
+      (mine?"":'<div class="fd-chat-avatar">'+escapeHTML(initials(name))+'</div>')+
+      '<div class="fd-chat-message-wrap">'+(mine?"":'<div class="fd-chat-name">'+escapeHTML(name)+'</div>')+
+      '<div class="fd-chat-bubble">'+escapeHTML(m.message)+'</div>'+
+      '<div class="fd-chat-time">'+escapeHTML(time)+(mine?" · You":"")+'</div></div>'+
+      (mine?'<div class="fd-chat-avatar own">'+escapeHTML(initials(currentUser.email?.split("@")[0]||"Me"))+'</div>':"")+
+      '</article>';
   }).join("");
-  setModuleContent(modulePanel("Department Chat",'<p class="small">Messages are visible only to signed-in members of this department. Keep patient-identifying or sensitive medical information out of chat.</p><div id="departmentChatMessages" style="height:min(48vh,430px);min-height:220px;overflow-y:auto;padding:8px 10px;background:#0c1219;border:1px solid #303d49;border-radius:12px">'+(rows||noRecords("No messages yet. Start the conversation!"))+'</div><div style="margin-top:12px"><label for="departmentChatInput">MESSAGE</label><textarea id="departmentChatInput" maxlength="2000" rows="3" placeholder="Write a message to your department..." onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendDepartmentChat()}"></textarea><button class="btn" id="departmentChatSend" onclick="sendDepartmentChat()">Send Message</button><p class="small">Press Enter to send · Shift + Enter for a new line</p></div>'));
+  const content=
+    '<section class="fd-chat-shell">'+
+      '<header class="fd-chat-header"><div class="fd-chat-group-icon">🔥</div><div class="fd-chat-heading"><strong>Department Lounge</strong><span><i></i> Private department conversation</span></div><span class="fd-chat-live">LIVE CHAT</span></header>'+
+      '<div class="fd-chat-notice">👨‍🚒 <span>Keep the crew connected. Messages are only visible to members of this department.</span></div>'+
+      '<div id="departmentChatMessages" class="fd-chat-feed">'+(rows||'<div class="fd-chat-empty"><div>💬</div><strong>Welcome to the Department Lounge</strong><span>Start the conversation with your crew.</span></div>')+'</div>'+
+      '<div class="fd-chat-composer"><div class="fd-chat-compose-inner"><textarea id="departmentChatInput" maxlength="2000" rows="1" placeholder="Message your department..." oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,110)+\'px\'" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendDepartmentChat()}"></textarea><button id="departmentChatSend" class="fd-chat-send" onclick="sendDepartmentChat()" aria-label="Send message">➤</button></div><div class="fd-chat-hint">Enter to send · Shift + Enter for a new line <span>Be respectful. No patient-identifying information.</span></div></div>'+
+    '</section>';
+  setModuleContent(content);
   const box=el("departmentChatMessages");if(box)box.scrollTop=box.scrollHeight;
   if(!departmentChatChannel){
-    departmentChatChannel=db.channel("fd-department-chat-"+deptId()).on("postgres_changes",{event:"INSERT",schema:"public",table:"fd_department_chat",filter:"department_id=eq."+deptId()},()=>{
-      if(currentModule==="Department Chat")loadDepartmentChat().catch(showError);
-    }).subscribe();
+    departmentChatChannel=db.channel("fd-department-chat-"+deptId())
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"fd_department_chat",filter:"department_id=eq."+deptId()},()=>{
+        if(currentModule==="Department Chat")loadDepartmentChat().catch(showError);
+      }).subscribe();
   }
 }
 async function sendDepartmentChat(){
   const input=el("departmentChatInput"),button=el("departmentChatSend");
   if(!input||!currentUser||!deptId())return;
   const message=input.value.trim();if(!message)return;
-  if(button){button.disabled=true;button.textContent="Sending...";}
+  if(message.length>2000)return msg("moduleMessage","Messages must be 2,000 characters or less.");
+  if(button){button.disabled=true;button.textContent="…";}
   try{
     const {error}=await db.from("fd_department_chat").insert({department_id:deptId(),sender_id:currentUser.id,message});
     if(error)throw error;
-    input.value="";await loadDepartmentChat();
+    input.value="";input.style.height="auto";await loadDepartmentChat();
   }catch(error){msg("moduleMessage",error.message||"Could not send message.");}
-  finally{if(button){button.disabled=false;button.textContent="Send Message";}}
+  finally{if(button){button.disabled=false;button.textContent="➤";}}
 }
 
 // CHIEF'S SECTION
