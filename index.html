@@ -382,6 +382,10 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 :root[data-fd-theme="neon-green"]{--bg:#061a12;--panel:#0c2a1c;--panel2:#123b28;--line:#168b50;--red:#39ff88;--green:#b8ff45}
 :root[data-fd-theme^="neon-"] .appearance-toggle{border-color:var(--red);box-shadow:0 0 16px var(--red),inset 0 0 10px #ffffff12}
 :root[data-fd-theme^="neon-"] .appearance-choice.active{border-color:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 55%,transparent)}
+.news-anchor{position:relative;flex:0 0 auto}
+.news-toggle{width:54px;height:54px;display:grid;place-items:center;border:2px solid #e3262e;border-radius:16px;background:linear-gradient(145deg,#20262d,#080a0d);color:#fff;font-size:25px;line-height:1;cursor:pointer;box-shadow:0 0 13px #e3262e33}
+.news-toggle:active{transform:scale(.96)}
+@media(max-width:520px){.news-toggle{width:43px;height:43px;border-radius:13px;font-size:21px}}
 .appearance-anchor{position:relative;flex:0 0 auto}
 .appearance-toggle{width:54px;height:54px;display:grid;place-items:center;border:2px solid #e3262e;border-radius:16px;background:linear-gradient(145deg,#20262d,#080a0d);color:#fff;font-size:31px;line-height:1;cursor:pointer;box-shadow:0 0 13px #e3262e22}
 .appearance-popover{position:absolute;z-index:1000;right:0;top:calc(100% + 10px);width:220px;padding:15px;border:1px solid #e3262e;border-radius:15px;background:#111820;color:#f5f7fa;box-shadow:0 12px 35px #000b}
@@ -476,6 +480,9 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <div class="calendar-anchor">
       <button id="calendarToggle" class="calendar-toggle hidden" onclick="toggleCalendar()" aria-label="Open department event calendar" title="Department Event Calendar">▦</button>
       <div id="calendarPopover" class="calendar-popover hidden"></div>
+    </div>
+    <div class="news-anchor">
+      <button id="newsToggle" class="news-toggle hidden" onclick="openFireServiceNews()" aria-label="Open Fire Service News" title="Fire Service News">📰</button>
     </div>
     <div class="appearance-anchor">
       <button id="appearanceToggle" class="appearance-toggle" onclick="toggleAppearance()" aria-label="Open appearance settings" title="Appearance settings">⚙</button>
@@ -994,6 +1001,7 @@ async function startApp(){
   if(membership?.length){
 
     el("calendarToggle").classList.remove("hidden");
+    el("newsToggle").classList.remove("hidden");
 
     currentDepartment=membership[0];
 
@@ -1026,6 +1034,7 @@ async function startApp(){
     currentDepartment=null;
 
     el("calendarToggle").classList.add("hidden");
+  el("newsToggle").classList.add("hidden");
 
     el("topStatus").textContent="DEPARTMENT SETUP";
 
@@ -1409,6 +1418,7 @@ async function showModule(name){
     "FD ON FIRE Academy":"Built-in Firefighter, EMR and EMT training quizzes",
     "Announcements":"Official department announcements",
     "Department Chat":"Live conversation with members of your department",
+    "Fire Service News":"National fire news, wildfire updates, and new fire technology",
 
     "EMS Select":"EMS inventory and usage tracking",
 
@@ -1448,6 +1458,7 @@ async function showModule(name){
     else if(name==="FD ON FIRE Academy")await loadAcademyModule();
     else if(name==="Announcements")await loadAnnouncements();
     else if(name==="Department Photos")await loadDepartmentPhotos();
+    else if(name==="Fire Service News")loadFireServiceNews();
     else if(name==="Department Chat")await loadDepartmentChat();
     else if(name==="Settings")await loadFDSettings();
 
@@ -1472,6 +1483,32 @@ async function showModule(name){
 
   }
 
+}
+
+
+function openFireServiceNews(){
+  if(!currentUser||!deptId())return;
+  el("calendarPopover")?.classList.add("hidden");
+  el("appearancePopover")?.classList.add("hidden");
+  showModule("Fire Service News");
+}
+function loadFireServiceNews(){
+  const newsLink=(title,description,url)=>'<a class="record" href="'+url+'" target="_blank" rel="noopener noreferrer" style="display:block;color:#fff;text-decoration:none"><div class="rowline"><h3>'+title+'</h3><span class="pill">OPEN ↗</span></div><p>'+description+'</p><p class="small">Opens the original publisher website.</p></a>';
+  setModuleContent(
+    modulePanel("National Fire News",'<p class="small">Fire service headlines, department news, firefighter safety, legislation and national developments.</p>'+
+      newsLink("FireRescue1","Fire service news, operations, safety, equipment and technology.","https://www.firerescue1.com/news")+
+      newsLink("Daily Dispatch","Fire news and department updates from across the United States.","https://dailydispatch.com/")+
+      newsLink("NFPA News","Fire protection, codes, standards, research and industry updates.","https://www.nfpa.org/news-blogs-and-articles"))+
+    modulePanel("Wildfire News",'<p class="small">Wildfire incidents, response information, fire maps, prevention and wildland research.</p>'+
+      newsLink("National Interagency Fire Center","National wildfire information and incident resources.","https://www.nifc.gov/fire-information/nfn")+
+      newsLink("InciWeb","Official incident information for selected wildfires and other incidents.","https://inciweb.wildfire.gov/")+
+      newsLink("USGS Wildland Fire Science","Wildfire science, research and technology updates.","https://www.usgs.gov/special-topics/wildland-fire-science/news"))+
+    modulePanel("New Fire Technology",'<p class="small">Discover equipment, apparatus, drones, thermal imaging, protective gear, robotics and firefighter safety innovations.</p>'+
+      newsLink("FireRescue1 Products & Technology","Fire service products, equipment and technology coverage.","https://www.firerescue1.com/")+
+      newsLink("NFPA Journal","Fire protection research, emerging issues and industry developments.","https://www.nfpa.org/news-blogs-and-articles/nfpa-journal")+
+      newsLink("U.S. Fire Administration","Fire prevention, research, data and national fire service resources.","https://www.usfa.fema.gov/"))+
+    modulePanel("About These Links",'<p class="small">FD ON FIRE links to the original publishers. Articles and photographs remain on their original websites. Publisher names and content belong to their respective owners. External links may change.</p>')
+  );
 }
 
 function backDashboard(){if(departmentChatChannel){db.removeChannel(departmentChatChannel);departmentChatChannel=null;}currentModule="";show("dashboardScreen");loadDashboardStats();}
