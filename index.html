@@ -719,6 +719,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
 </nav>
 
+<script src="./academy-question-bank.js"></script>
 <script>
 
 const SUPABASE_URL="https://pbhmvnqllaxowbodybkd.supabase.co";
@@ -2106,22 +2107,32 @@ async function generateAcademyQuiz(){
   const button=el("academyGenerateButton");
   const message=el("academyMessage");
   const area=el("academyQuizArea");
-  if(button){button.disabled=true;button.textContent="GENERATING YOUR QUIZ...";}
-  if(message){message.className="message";message.textContent="AI is building a new quiz. This can take a few seconds.";}
+  if(button){button.disabled=true;button.textContent="BUILDING YOUR QUIZ...";}
+  if(message){message.className="message";message.textContent="Selecting questions from the built-in training bank...";}
   if(area)area.innerHTML="";
   try{
-    const {data,error}=await db.functions.invoke("fd-academy-generate",{
-      body:{department_id:deptId(),category:el("academyCategory").value,difficulty:el("academyDifficulty").value}
-    });
-    if(error)throw error;
-    if(data?.error)throw new Error(data.error);
-    academyQuiz=data;academyQuestionIndex=0;academyAnswers=[];academyAnswered=false;
-    if(message){message.className="message success";message.textContent="Your new AI quiz is ready!";}
+    const category=el("academyCategory").value;
+    const difficulty=el("academyDifficulty").value;
+    const available=window.FD_ACADEMY_BANK?.[category];
+    if(!Array.isArray(available)||available.length<10)throw new Error("This training question bank is not available. Refresh the app and try again.");
+    const pool=available.filter(q=>q.difficulty===difficulty);
+    if(pool.length<10)throw new Error("There are not enough questions for this difficulty yet.");
+    const shuffled=pool.slice();
+    for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+    const questions=shuffled.slice(0,10);
+    const titles={fire:"Firefighter Training Quiz",emr:"EMR Training Quiz",emt:"EMT Training Quiz"};
+    const {data:saved,error:saveError}=await db.from("fd_academy_quizzes").insert({
+      department_id:deptId(),created_by:currentUser.id,category,difficulty,questions
+    }).select("id,created_at").single();
+    if(saveError)throw saveError;
+    academyQuiz={quiz_id:saved.id,title:titles[category]||"FD ON FIRE Academy Quiz",category,difficulty,questions,created_at:saved.created_at};
+    academyQuestionIndex=0;academyAnswers=[];academyAnswered=false;
+    if(message){message.className="message success";message.textContent="Your quiz is ready. Questions came from the built-in bank—no AI service is used.";}
     renderAcademyQuestion();
   }catch(error){
-    if(message){message.className="message";message.textContent=error.message||"Could not generate a quiz.";}
+    if(message){message.className="message error";message.textContent=error.message||"Could not load a quiz.";}
   }finally{
-    if(button){button.disabled=false;button.textContent="⚡ GENERATE NEW AI QUIZ";}
+    if(button){button.disabled=false;button.textContent="⚡ START 10-QUESTION QUIZ";}
   }
 }
 
@@ -2171,10 +2182,10 @@ async function nextAcademyQuestion(){
 
 async function loadAcademyModule(){
   setModuleContent(modulePanel("FD ON FIRE Academy",`
-    <p class="small">Generate a fresh six-question quiz whenever you want. Questions are created by AI and saved to your department's private Academy.</p>
-    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Fire Service</option><option value="emr">EMR · Emergency Medical Responder</option><option value="ems">EMS · BLS / EMT</option><option value="scenario">Realistic Call Scenario</option>')}
+    <p class="small">Choose a training area and difficulty. Each quiz draws 10 questions from the built-in bank of 900 questions. No AI connection or API key is needed.</p>
+    ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Firefighter</option><option value="emr">EMR · Emergency Medical Responder</option><option value="emt">EMT · BLS</option>')}
     ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
-    <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ GENERATE NEW AI QUIZ</button>
+    <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ START 10-QUESTION QUIZ</button>
     <p id="academyMessage" class="message"></p><div id="academyQuizArea"></div>
     <p class="small">Training aid only—not a certification or substitute for instructor-led training, medical direction, or current department protocols. EMS questions are limited to BLS / EMT-level learning.</p>
   `));
