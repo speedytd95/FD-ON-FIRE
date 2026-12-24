@@ -1475,6 +1475,24 @@ function playSavedFDAlert(){
 
 // MODULE NAVIGATION
 
+async function enforceDepartmentAccessNow(){
+  if(!currentUser||!currentDepartment)return;
+  const screen=document.querySelector('#dashboardScreen:not(.hidden),#moduleScreen:not(.hidden),#messagesScreen:not(.hidden)');
+  if(!screen)return;
+  const {data:access,error}=await db.from("fd_department_access").select("expires_at").eq("department_id",deptId()).maybeSingle();
+  const created=currentDepartment.departments?.created_at;
+  const needsCode=created && new Date(created).getTime()>=Date.parse("2026-12-23T00:00:00Z");
+  if(error || (needsCode&&!access) || (access?.expires_at&&new Date(access.expires_at).getTime()<=Date.now())){
+    el("accessExpiredDepartment").textContent=error ? "We could not verify this department's access. Reconnect or contact FD ON FIRE support." : (currentDepartment.departments?.name||"This department")+" needs a valid owner-issued access code. Enter one below to restore access.";
+    if(error)msg("expiredAccessMessage",error.message);
+    el("calendarToggle").classList.add("hidden"); el("newsToggle").classList.add("hidden"); show("accessExpiredScreen");
+  }
+}
+if(!window.fdAccessExpiryWatcher){
+  window.fdAccessExpiryWatcher=setInterval(()=>enforceDepartmentAccessNow().catch(()=>show("accessExpiredScreen")),30000);
+  window.addEventListener("focus",()=>enforceDepartmentAccessNow().catch(()=>show("accessExpiredScreen")));
+}
+
 async function showModule(name){
 
   if(!currentUser||!deptId())return;
