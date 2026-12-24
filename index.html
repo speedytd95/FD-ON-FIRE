@@ -491,6 +491,20 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <button class="fd-splash-enter" type="button" onclick="dismissFDWelcomeSplash()">ENTER APP</button>
   </div>
 </div>
+<script>
+(function(){
+  const splash=document.getElementById("fdWelcomeSplash");
+  const enter=splash?.querySelector(".fd-splash-enter");
+  if(!splash||!enter)return;
+  const enterApp=function(){
+    splash.style.setProperty("opacity","0","important");
+    splash.style.setProperty("visibility","hidden","important");
+    splash.style.setProperty("pointer-events","none","important");
+    window.setTimeout(function(){if(splash.isConnected)splash.remove();},350);
+  };
+  enter.addEventListener("click",enterApp,{once:true});
+})();
+</script>
 
 <header class="topbar">
 
