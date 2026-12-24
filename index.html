@@ -718,6 +718,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Organization Billing')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M6 18h36v23H6zM10 18V9h28v9M6 26h36M15 33h8M29 33h5"/></svg></span><span><strong>Organization Billing</strong><small>Connect departments and manage regional subscriptions</small></span></button>
 
+    <button class="tile" onclick="showModule('Regional Operations')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M6 12h36v24H6zM6 19h36M15 12v24M33 12v24M10 8h8M30 8h8M12 28h5M25 28h10"/></svg></span><span><strong>Regional Operations</strong><small>Shared incidents and mutual-aid responses</small></span></button>
+
     <button id="firefighterManagementTile" class="tile hidden" onclick="showModule('Firefighter Management')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="13" r="6"/><path d="M12 39c0-8 5-13 12-13s12 5 12 13zM34 10h9M38.5 5.5v9"/></svg></span><span><strong>Firefighter Management</strong><small>Authorized personnel management</small></span></button>
 
 
@@ -1762,6 +1764,7 @@ async function showModule(name){
     "Settings":"Personal dashboard, department rules, and alert preferences",
     "Command Center":"Department readiness overview across personnel, apparatus, training, and events",
     "Organization Billing":"Regional organizations, connected departments, and subscriptions",
+    "Regional Operations":"Shared incidents and responses across connected departments",
 
 
   };
@@ -1791,6 +1794,7 @@ async function showModule(name){
     else if(name==="Settings")await loadFDSettings();
     else if(name==="Command Center")await loadCommandCenter();
     else if(name==="Organization Billing")await loadOrganizationBilling();
+    else if(name==="Regional Operations")await loadRegionalOperations();
 
     else if(name==="Apparatus")await loadApparatus();
 
@@ -3471,6 +3475,87 @@ async function loadOrganizationBilling(){
     html+=modulePanel("Pending Department Connection Requests",approvals);
   }
   setModuleContent(html);
+}
+
+async function loadRegionalOperations(){
+  const {data:memberships,error:membershipError}=await db.from("fd_organization_members").select("organization_id,role").eq("user_id",currentUser.id);
+  if(membershipError)throw membershipError;
+  const orgIds=(memberships||[]).map(x=>x.organization_id);
+  if(!orgIds.length){setModuleContent(modulePanel("Regional Operations","<p class=\"small\">Create a regional organization in Organization Billing, then connect departments. Each department keeps its own records; this board shares only the incidents and responses created here.</p>"));return;}
+  const [orgResult,linkResult,profileResult,deptResult,memberResult]=await Promise.all([
+    db.from("fd_organizations").select("id,name").in("id",orgIds),
+    db.from("fd_organization_departments").select("id,organization_id,department_id,status").in("organization_id",orgIds),
+    db.from("profiles").select("full_name").eq("id",currentUser.id).maybeSingle(),
+    db.from("departments").select("name").eq("id",deptId()).maybeSingle(),
+    db.from("fd_member_directory").select("firefighter_number").eq("department_id",deptId()).eq("user_id",currentUser.id).maybeSingle()
+  ]);
+  if(orgResult.error)throw orgResult.error;if(linkResult.error)throw linkResult.error;if(profileResult.error)throw profileResult.error;if(deptResult.error)throw deptResult.error;if(memberResult.error)throw memberResult.error;
+  const orgs=orgResult.data||[],links=linkResult.data||[];
+  const currentActive=links.filter(x=>x.department_id===deptId()&&x.status==="active");
+  const activeOrgIds=[...new Set(links.filter(x=>x.status==="active").map(x=>x.organization_id))];
+  const {data:incidents,error:incidentError}=await db.from("fd_org_incidents").select("id,organization_id,origin_department_id,incident_number,incident_type,address,status,notes,created_by,dispatched_at,created_at,closed_at").in("organization_id",activeOrgIds.length?activeOrgIds:orgIds).order("dispatched_at",{ascending:false}).limit(50);
+  if(incidentError)throw incidentError;
+  const incidentIds=(incidents||[]).map(x=>x.id);
+  let responses=[];
+  if(incidentIds.length){const r=await db.from("fd_org_incident_responses").select("id,incident_id,department_id,user_id,unit_number,responder_name,department_name,status,notes,responded_at,cleared_at").in("incident_id",incidentIds).order("responded_at",{ascending:true});if(r.error)throw r.error;responses=r.data||[];}
+  const names={};orgs.forEach(o=>names[o.id]=o.name);
+  const myName=profileResult.data?.full_name||currentUser.user_metadata?.full_name||currentUser.email||"Department member";
+  const myDept=deptResult.data?.name||"Department";
+  const defaultUnit=memberResult.data?.firefighter_number||"";
+  let html='<p class="small">Shared regional dispatch is limited to departments approved by their Chief or Assistant Chief. Each response displays the member name, department and unit number. Your normal department incident records remain separate.</p>';
+  if(currentActive.length){
+    const options=currentActive.map(x=>'<option value="'+x.organization_id+'">'+escapeHTML(names[x.organization_id]||"Regional organization")+'</option>').join("");
+    html+=modulePanel("Create Shared Incident",
+      '<div class="field"><label>REGIONAL ORGANIZATION</label><select id="regionalOrg">'+options+'</select></div>'+ 
+      '<div class="field"><label>INCIDENT NUMBER (OPTIONAL)</label><input id="regionalIncidentNumber" placeholder="Incident or CAD number"></div>'+ 
+      '<div class="field"><label>INCIDENT TYPE</label><input id="regionalIncidentType" placeholder="Structure fire, MVC, medical, etc."></div>'+ 
+      '<div class="field"><label>LOCATION / ADDRESS</label><input id="regionalIncidentAddress" placeholder="Incident location"></div>'+ 
+      '<div class="field"><label>DISPATCH NOTES</label><textarea id="regionalIncidentNotes" placeholder="Information to share with connected departments"></textarea></div>'+ 
+      '<button class="btn" onclick="createRegionalIncident()">Open Shared Incident</button>');
+  }else{
+    html+=modulePanel("Department Not Connected","<p class=\"small\">Your current department is not yet approved in an organization. Use Organization Billing to request a connection, then have your Chief or Assistant Chief approve it.</p>");
+  }
+  for(const incident of incidents||[]){
+    const orgName=names[incident.organization_id]||"Regional organization";
+    const incidentResponses=responses.filter(r=>r.incident_id===incident.id);
+    const responseHtml=incidentResponses.map(r=>'<div class="record"><div class="rowline"><b>'+escapeHTML(r.responder_name||"Department member")+'</b><span class="pill '+(r.status==="cleared"?"good":"")+'">'+escapeHTML(r.status.replaceAll("_"," ").toUpperCase())+'</span></div><p class="small">'+escapeHTML(r.department_name||"Department")+' · Unit '+escapeHTML(r.unit_number)+'</p>'+(r.user_id===currentUser.id&&r.status!=="cleared"?'<button class="btn secondary" onclick="setRegionalResponseStatus(\''+r.id+'\',\'on_scene\')">Mark On Scene</button> <button class="btn ghost" onclick="setRegionalResponseStatus(\''+r.id+'\',\'cleared\')">Clear Unit</button>':"")+'</div>').join("")||'<p class="small">No units have responded yet.</p>';
+    const join=incident.status==="active"&&currentActive.some(x=>x.organization_id===incident.organization_id)?'<div class="field"><label>YOUR UNIT NUMBER</label><input id="regionalUnit-'+incident.id+'" value="'+escapeHTML(defaultUnit)+'" placeholder="Example: 704"></div><button class="btn" onclick="joinRegionalIncident(\''+incident.id+'\')">Add My Unit to Response</button>':"";
+    const close=incident.status==="active"&&incident.origin_department_id===deptId()&&isChief()?'<button class="btn danger" onclick="closeRegionalIncident(\''+incident.id+'\')">Close Shared Incident</button>':"";
+    html+=modulePanel(escapeHTML(incident.incident_type)+(incident.incident_number?' · '+escapeHTML(incident.incident_number):""),'<div class="rowline"><span class="pill '+(incident.status==="active"?"good":"")+'">'+escapeHTML(incident.status.toUpperCase())+'</span><span class="small">'+escapeHTML(orgName)+'</span></div><p class="small"><b>Location:</b> '+escapeHTML(incident.address||"Not provided")+'</p><p class="small"><b>Dispatched:</b> '+new Date(incident.dispatched_at).toLocaleString()+'</p><p class="small">'+escapeHTML(incident.notes||"")+'</p><h3>Responding Units</h3>'+responseHtml+join+close);
+  }
+  if(!(incidents||[]).length)html+=modulePanel("No Active Shared Incidents","<p class=\"small\">When a connected department opens a shared incident, it will appear here for all approved departments in that organization.</p>");
+  setModuleContent(html);
+  window.regionalCurrentMemberName=myName;window.regionalCurrentDepartmentName=myDept;
+}
+
+async function createRegionalIncident(){
+  const organization_id=el("regionalOrg")?.value,incident_type=el("regionalIncidentType")?.value.trim();
+  if(!organization_id||!incident_type)return msg("moduleMessage","Choose an organization and enter an incident type.");
+  const {error}=await db.from("fd_org_incidents").insert({organization_id,origin_department_id:deptId(),incident_number:el("regionalIncidentNumber")?.value.trim()||null,incident_type,address:el("regionalIncidentAddress")?.value.trim()||null,notes:el("regionalIncidentNotes")?.value.trim()||null,created_by:currentUser.id});
+  if(error)return msg("moduleMessage",error.message);
+  await loadRegionalOperations();
+}
+
+async function joinRegionalIncident(incidentId){
+  const unit_number=el("regionalUnit-"+incidentId)?.value.trim();
+  if(!unit_number)return msg("moduleMessage","Enter the unit number responding, such as 704.");
+  const {error}=await db.from("fd_org_incident_responses").upsert({incident_id:incidentId,department_id:deptId(),user_id:currentUser.id,unit_number,responder_name:window.regionalCurrentMemberName||"Department member",department_name:window.regionalCurrentDepartmentName||"Department",status:"responding",responded_at:new Date().toISOString(),cleared_at:null},{onConflict:"incident_id,department_id,user_id,unit_number"});
+  if(error)return msg("moduleMessage",error.message);
+  await loadRegionalOperations();
+}
+
+async function setRegionalResponseStatus(responseId,status){
+  if(!["on_scene","cleared"].includes(status))return;
+  const {error}=await db.from("fd_org_incident_responses").update({status,cleared_at:status==="cleared"?new Date().toISOString():null}).eq("id",responseId);
+  if(error)return msg("moduleMessage",error.message);
+  await loadRegionalOperations();
+}
+
+async function closeRegionalIncident(incidentId){
+  if(!isChief()||!confirm("Close this shared regional incident for all connected departments?"))return;
+  const {error}=await db.from("fd_org_incidents").update({status:"closed",closed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",incidentId).eq("origin_department_id",deptId());
+  if(error)return msg("moduleMessage",error.message);
+  await loadRegionalOperations();
 }
 
 async function createFDOrganization(){
