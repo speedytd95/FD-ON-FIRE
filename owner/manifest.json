@@ -1,0 +1,10 @@
+{
+  "name": "FD ON FIRE Owner Control Center",
+  "short_name": "FD ON FIRE Admin",
+  "start_url": "/owner/",
+  "scope": "/owner/",
+  "display": "standalone",
+  "background_color": "#090d12",
+  "theme_color": "#101419",
+  "icons": [{"src": "/owner/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
