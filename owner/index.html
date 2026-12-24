@@ -32,7 +32,19 @@ window.fdSupabaseReady=new Promise((resolve,reject)=>{
   <p class="muted">This control center is separate from the firefighter app. Only an account explicitly authorized as an FD ON FIRE owner can enter.</p>
   <div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Owner email"></div>
   <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
-  <button class="btn" style="width:100%" onclick="login()">Secure Sign In</button><p id="authMsg" class="error"></p>
+  <button class="btn" style="width:100%" onclick="login()">Secure Sign In</button>
+  <p style="text-align:center;margin:12px 0 0"><button class="btn ghost small" type="button" onclick="forgotPassword()">Forgot password?</button></p>
+  <p id="authMsg" class="error"></p>
+ </div>
+ <div id="recoveryPanel" class="panel hidden">
+  <div class="eyebrow">ACCOUNT RECOVERY</div><h2>Choose a New Password</h2>
+  <p class="muted">Enter a new password for your FD ON FIRE owner account.</p>
+  <div class="field"><label>New Password</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+  <div class="field"><label>Confirm New Password</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again"></div>
+  <button class="btn" style="width:100%" onclick="saveNewPassword()">Update Password</button>
+  <p id="recoveryMsg" class="error"></p>
+ </div>
+</section>
  </div>
 </section>
 <section id="app" class="hidden">
@@ -53,6 +65,38 @@ let owner=null, activeTab="overview", issues=[], departments=[], tickets=[], cod
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(id,msg,kind="error"){const n=$(id);if(n){n.textContent=msg;n.className=kind}}
+async function forgotPassword(){
+ const email=$("email").value.trim();
+ if(!email)return say("authMsg","Enter your owner account email first.");
+ say("authMsg","Sending password reset email...","muted");
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/owner/"});
+  if(error)throw error;
+  say("authMsg","If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.","success");
+ }catch(error){say("authMsg","Could not send reset email: "+(error.message||String(error)))}
+}
+function showRecovery(){
+ $("recoveryPanel").classList.remove("hidden");
+ $("password").value="";
+ say("authMsg","Password reset verified. Choose a new password below.","success");
+}
+async function saveNewPassword(){
+ const password=$("newPassword").value,confirm=$("confirmPassword").value;
+ if(password.length<8)return say("recoveryMsg","Use at least 8 characters.");
+ if(password!==confirm)return say("recoveryMsg","The passwords do not match.");
+ say("recoveryMsg","Updating password...","muted");
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  $("newPassword").value="";$("confirmPassword").value="";
+  say("recoveryMsg","Password updated. Verifying owner access...","success");
+  const {data,error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(data.session)await verifyOwner(data.session.user);
+  else say("recoveryMsg","Password updated. Return to sign in with your new password.","success");
+ }catch(error){say("recoveryMsg","Could not update password: "+(error.message||String(error)))}
+}
+db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")showRecovery()});
 async function login(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return say("authMsg","Enter your email and password.");say("authMsg","Signing in...","muted");try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await verifyOwner(data.user)}catch(error){say("authMsg","Sign-in failed: "+(error.message||String(error)))} }
 async function verifyOwner(user){try{const {data,error}=await db.from("fd_owner_admins").select("user_id,active").eq("user_id",user.id).eq("active",true).maybeSingle();if(error)throw new Error("Could not verify owner access: "+error.message);if(!data){await db.auth.signOut();throw new Error("This signed-in account is not authorized for the Owner Control Center. Use the owner account that was authorized for FD ON FIRE.");}owner=user;await loadAll();$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("status").textContent="OWNER ACCESS VERIFIED";tab(activeTab)}catch(error){owner=null;await db.auth.signOut();$("auth").classList.remove("hidden");$("app").classList.add("hidden");say("authMsg","Portal setup error: "+(error.message||String(error)))} }
 async function logout(){await db.auth.signOut();owner=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");$("password").value="";$("status").textContent="SECURE OWNER ACCESS"}
@@ -88,7 +132,7 @@ function screenSupport(v){v.innerHTML='<div class="panel"><h2>Screen Support & C
 function renderSessions(){$("sessionList").innerHTML=sessions.map(s=>'<div class="card"><div class="row"><b>Support request</b><span class="tag">'+esc(s.status)+'</span></div><p class="muted">Method: '+esc(s.share_method)+' • '+new Date(s.created_at).toLocaleString()+'</p><p class="muted">Department: '+esc(departments.find(d=>d.id===s.department_id)?.name||s.department_id||"Not specified")+'</p><p class="muted">'+esc(s.notes||"No notes")+'</p></div>').join("")||'<div class="empty">No consent-based support requests have been submitted yet.</div>'}
 function showAudit(v){v.innerHTML='<div class="panel"><h2>Administrative Audit History</h2><p class="muted">Records of changes made through this owner portal.</p><div id="auditList"></div></div>';$("auditList").innerHTML=audit.map(a=>'<div class="card"><b>'+esc(a.action)+'</b><p class="muted">'+new Date(a.created_at).toLocaleString()+' • '+esc(a.target_type||"system")+'</p><p class="muted">'+esc(JSON.stringify(a.details||{}))+'</p></div>').join("")||'<div class="empty">No owner actions recorded yet.</div>'}
 // Inline HTML buttons use global handlers; expose functions from the SDK-ready scope.
-Object.assign(window,{login,logout,tab,filterDepartments,filterIssues,filterTickets,saveTicket,generateCode,copyCode,revokeCode});
+Object.assign(window,{login,forgotPassword,saveNewPassword,logout,tab,filterDepartments,filterIssues,filterTickets,saveTicket,generateCode,copyCode,revokeCode});
 if("serviceWorker" in navigator){navigator.serviceWorker.register("/owner/sw.js",{scope:"/owner/"}).catch(()=>{});}
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){owner=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden")}});boot().catch(e=>say("authMsg",e.message));
 }).catch(error=>{const n=document.getElementById("authMsg");if(n)n.textContent=error.message||String(error);});
