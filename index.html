@@ -2229,7 +2229,7 @@ async function generateAcademyQuiz(){
       department_id:deptId(),created_by:currentUser.id,category,difficulty,questions
     }).select("id,created_at").single();
     if(saveError)throw saveError;
-    academyQuiz={quiz_id:saved.id,title:titles[category]||"FD ON FIRE Quiz Quiz",category,difficulty,questions,created_at:saved.created_at};
+    academyQuiz={quiz_id:saved.id,title:titles[category]||"FD ON FIRE Quiz",category,difficulty,questions,created_at:saved.created_at};
     academyQuestionIndex=0;academyAnswers=[];academyAnswered=false;
     if(message){message.className="message success";message.textContent="Your quiz is ready. Questions came from the built-in bank—no AI service is used.";}
     renderAcademyQuestion();
