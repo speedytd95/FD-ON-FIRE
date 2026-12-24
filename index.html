@@ -1992,7 +1992,7 @@ function updateQuickRespondButton(){
   else{b.classList.remove("active");b.innerHTML='🟢 RESPONDING<small>Tap once to mark EN ROUTE and share your location with authorized chiefs</small>';}
 }
 async function saveQuickResponseStatus(status){
-  const {error}=await db.from("fd_response_status").upsert({department_id:deptId(),user_id:currentUser.id,status,updated_at:new Date().toISOString()},{onConflict:"department_id,user_id"});
+  const {error}=await db.from("fd_response_status").upsert({department_id:deptId(),user_id:currentUser.id,status:status==="on_scene"?"responding":status,updated_at:new Date().toISOString()},{onConflict:"department_id,user_id"});
   if(error)throw error;fdResponseState=status;updateQuickRespondButton();
 }
 async function publishQuickLocation(position){
@@ -2036,7 +2036,10 @@ async function beginQuickResponse(){
 async function restoreQuickResponseState(){
   if(!currentUser||!deptId())return;
   const {data,error}=await db.from("fd_response_status").select("status").eq("department_id",deptId()).eq("user_id",currentUser.id).maybeSingle();
-  if(error)return;fdResponseState=["responding","on_scene"].includes(data?.status)?data.status:"available";updateQuickRespondButton();
+  if(error)return;
+  const {data:loc}=await db.from("fd_live_response_locations").select("status").eq("department_id",deptId()).eq("user_id",currentUser.id).maybeSingle();
+  fdResponseState=loc?.status==="on_scene"?"on_scene":data?.status==="responding"?"responding":"available";
+  updateQuickRespondButton();
   if(["responding","on_scene"].includes(fdResponseState))startQuickLocationWatch();
 }
 
