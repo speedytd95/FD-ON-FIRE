@@ -459,7 +459,15 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 .cc-refresh{width:auto;padding:9px 13px;margin:0}
 @media(min-width:650px){.cc-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-</style>
+
+/* Command Center operational tools */
+.cc-stat{background:linear-gradient(145deg,#121c26,#0b1117)}
+.cc-refresh{min-height:42px}
+.cc-item .pill{white-space:nowrap}
+#ccWeeklyReportText{width:100%;margin-top:10px;min-height:180px;font-size:12px;line-height:1.45}
+.help-item summary{cursor:pointer;font-weight:800}
+.help-item .field{margin-top:10px}
+\n</style>
 
 </head>
 
@@ -1161,22 +1169,30 @@ async function redeemDepartmentJoinCode(){
 }
 
 
-/* FD ON FIRE COMMAND CENTER — read-only readiness overview */
+/* FD ON FIRE COMMAND CENTER — department readiness, maintenance, weekly report, and support */
 async function loadCommandCenter(){
   const now=new Date();
-  const localToday=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  const horizon=new Date(now);horizon.setDate(horizon.getDate()+30);
-  const localHorizon=new Date(horizon.getTime()-horizon.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  const [members,openRuns,response,apparatus,checks,training,events]=await Promise.all([
+  const dayStart=new Date(now);dayStart.setHours(0,0,0,0);
+  const today=dayStart.toISOString().slice(0,10);
+  const in30=new Date(dayStart);in30.setDate(in30.getDate()+30);
+  const in30Date=in30.toISOString().slice(0,10);
+  const weekAgo=new Date(now);weekAgo.setDate(weekAgo.getDate()-7);
+  const weekStart=weekAgo.toISOString();
+  const [members,openRuns,response,apparatus,checks,training,events,maintenance,weekRuns,weekChecks,weekTraining,weekEvents]=await Promise.all([
     db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
     db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
     db.from("fd_response_status").select("status,updated_at").eq("department_id",deptId()).order("updated_at",{ascending:false}),
     db.from("fd_apparatus").select("id,unit_name,status").eq("department_id",deptId()).order("unit_name"),
-    db.from("fd_apparatus_checks").select("apparatus_id,overall_status,created_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(150),
-    db.from("fd_training_records").select("course_name,expires_on,user_id").eq("department_id",deptId()).not("expires_on","is",null).order("expires_on").limit(250),
-    db.from("fd_department_events").select("title,event_date,event_time").eq("department_id",deptId()).gte("event_date",localToday).order("event_date").order("event_time").limit(8)
+    db.from("fd_apparatus_checks").select("apparatus_id,overall_status,created_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(250),
+    db.from("fd_training_records").select("course_name,expires_on,user_id,created_at").eq("department_id",deptId()).not("expires_on","is",null).order("expires_on").limit(300),
+    db.from("fd_department_events").select("title,event_date,event_time").eq("department_id",deptId()).gte("event_date",today).order("event_date").order("event_time").limit(12),
+    db.from("fd_maintenance_requests").select("id,title,description,priority,status,apparatus_id,reported_by,assigned_to,resolution_notes,created_at,updated_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(100),
+    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
+    db.from("fd_apparatus_checks").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
+    db.from("fd_training_records").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
+    db.from("fd_department_events").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("event_date",today).lte("event_date",in30Date)
   ]);
-  [members,openRuns,response,apparatus,checks,training,events].forEach(r=>{if(r.error)throw r.error;});
+  [members,openRuns,response,apparatus,checks,training,events,maintenance,weekRuns,weekChecks,weekTraining,weekEvents].forEach(r=>{if(r.error)throw r.error;});
   const responseRows=response.data||[];
   const available=responseRows.filter(r=>r.status==="available").length;
   const responding=responseRows.filter(r=>r.status==="responding").length;
@@ -1187,31 +1203,108 @@ async function loadCommandCenter(){
   const needsCheck=apparatusRows.filter(a=>!latestChecks[a.id]).length;
   const attentionChecks=apparatusRows.filter(a=>latestChecks[a.id]&&latestChecks[a.id].overall_status!=="passed").length;
   const trainingRows=training.data||[];
-  const expired=trainingRows.filter(r=>r.expires_on<localToday).length;
-  const expiring=trainingRows.filter(r=>r.expires_on>=localToday&&r.expires_on<=localHorizon).length;
+  const expired=trainingRows.filter(r=>r.expires_on<today).length;
+  const expiring=trainingRows.filter(r=>r.expires_on>=today&&r.expires_on<=in30Date).length;
   const upcoming=events.data||[];
-  const statusSummary={};
-  apparatusRows.forEach(a=>{const key=(a.status||"Not set").replaceAll("_"," ");statusSummary[key]=(statusSummary[key]||0)+1;});
-  const apparatusStatusText=Object.entries(statusSummary).map(([k,v])=>'<span class="pill">'+escapeHTML(k)+': '+v+'</span>').join(" ")||'<span class="small">No apparatus recorded.</span>';
+  const maintenanceRows=maintenance.data||[];
+  const activeMaintenance=maintenanceRows.filter(r=>!["resolved","closed"].includes(r.status));
+  const urgentMaintenance=activeMaintenance.filter(r=>r.priority==="urgent"||r.priority==="high").length;
+  const apparatusStatusText=Object.entries(apparatusRows.reduce((a,x)=>{const k=(x.status||"Not set").replaceAll("_"," ");a[k]=(a[k]||0)+1;return a;},{})).map(([k,v])=>'<span class="pill">'+escapeHTML(k)+': '+v+'</span>').join(" ")||'<span class="small">No apparatus recorded.</span>';
   const eventHtml=upcoming.length?upcoming.map(e=>'<div class="cc-item"><div><strong>'+escapeHTML(e.title||"Department event")+'</strong><small>'+escapeHTML(e.event_date)+(e.event_time?' · '+escapeHTML(String(e.event_time).slice(0,5)):"")+'</small></div></div>').join(""):'<p class="small">No upcoming events are scheduled.</p>';
   const readinessHtml=apparatusRows.length?apparatusRows.map(a=>{
-    const check=latestChecks[a.id];
-    const label=check?(check.overall_status||"Check recorded").replaceAll("_"," "):"No check recorded";
-    const good=check&&check.overall_status==="passed";
-    return '<div class="cc-item"><div><strong>'+escapeHTML(a.unit_name||"Apparatus")+'</strong><small>Fleet status: '+escapeHTML((a.status||"Not set").replaceAll("_"," "))+' · Latest check: '+escapeHTML(label)+(check?' · '+escapeHTML(new Date(check.created_at).toLocaleDateString()):"")+'</small></div><span class="pill '+(good?"good":"bad")+'">'+(good?"Passed":check?"Review":"No check")+'</span></div>';
+    const check=latestChecks[a.id],good=check&&check.overall_status==="passed";
+    return '<div class="cc-item"><div><strong>'+escapeHTML(a.unit_name||"Apparatus")+'</strong><small>Fleet status: '+escapeHTML((a.status||"Not set").replaceAll("_"," "))+' · Latest check: '+escapeHTML(check?(check.overall_status||"Recorded").replaceAll("_"," "):"No check recorded")+(check?' · '+escapeHTML(new Date(check.created_at).toLocaleDateString()):"")+'</small></div><span class="pill '+(good?"good":"bad")+'">'+(good?"Passed":check?"Review":"No check")+'</span></div>';
   }).join(""):'<p class="small">No apparatus has been added yet.</p>';
-  const trainingHtml=trainingRows.filter(r=>r.expires_on<=localHorizon).slice(0,12).map(r=>{
-    const isExpired=r.expires_on<localToday;
+  const trainingHtml=trainingRows.filter(r=>r.expires_on<=in30Date).slice(0,15).map(r=>{
+    const isExpired=r.expires_on<today;
     return '<div class="cc-item"><div><strong>'+escapeHTML(r.course_name||"Training record")+'</strong><small>Expiration: '+escapeHTML(r.expires_on)+'</small></div><span class="pill '+(isExpired?"bad":"")+'">'+(isExpired?"Expired":"Due soon")+'</span></div>';
-  }).join("")||'<p class="small">No expired or soon-to-expire training records found.</p>';
+  }).join("")||'<p class="small">No expired or soon-to-expire training records found in records visible to your account.</p>';
+  const maintHtml=activeMaintenance.length?activeMaintenance.slice(0,12).map(m=>{
+    const app=apparatusRows.find(a=>a.id===m.apparatus_id);
+    const statusLabel=(m.status||"open").replaceAll("_"," ");
+    return '<div class="cc-item"><div><strong>'+escapeHTML(m.title)+'</strong><small>'+(app?escapeHTML(app.unit_name)+" · ":"")+escapeHTML(m.priority.toUpperCase())+' priority · '+escapeHTML(statusLabel)+' · '+escapeHTML(dateText(m.created_at))+'</small></div><span class="pill '+(m.priority==="urgent"||m.priority==="high"?"bad":"")+'">'+escapeHTML(statusLabel)+'</span></div>';
+  }).join(""):'<p class="small">No open maintenance requests. Report equipment issues below so they can be tracked.</p>';
+  const maintenanceOptions='<option value="">Not tied to a specific apparatus</option>'+apparatusRows.map(a=>'<option value="'+a.id+'">'+escapeHTML(a.unit_name||"Apparatus")+'</option>').join("");
+  const chiefControls=isChief();
+  const maintenanceAdmin=chiefControls?'<p class="small">Chief controls: update status and resolution notes from the maintenance queue below.</p>':'<p class="small">Department members can report issues. Chiefs manage assignment, status and resolution.</p>';
+  const weeklyText='FD ON FIRE — WEEKLY CHIEF REPORT\nDepartment: '+(currentDepartment?.departments?.name||"Department")+'\nPeriod: '+weekAgo.toLocaleDateString()+' – '+now.toLocaleDateString()+'\nMembers: '+Number(members.count||0)+'\nIncidents entered: '+Number(weekRuns.count||0)+'\nOpen incidents: '+Number(openRuns.count||0)+'\nApparatus checks: '+Number(weekChecks.count||0)+'\nTraining records added: '+Number(weekTraining.count||0)+'\nUpcoming events (30 days): '+Number(weekEvents.count||0)+'\nOpen maintenance requests: '+activeMaintenance.length+'\nHigh/urgent maintenance requests: '+urgentMaintenance+'\nPersonnel response status entries: '+responseRows.length+'\nAvailable: '+available+' | Responding: '+responding+' | Unavailable: '+unavailable+'\n\nThis report summarizes records entered in FD ON FIRE and is not an official incident report or certification of operational readiness.';
+  const maintenanceAdminHtml=chiefControls?maintenanceRows.slice(0,30).map(m=>{
+    const app=apparatusRows.find(a=>a.id===m.apparatus_id);
+    return '<article class="record"><div class="rowline"><h3>'+escapeHTML(m.title)+'</h3><span class="pill '+(["resolved","closed"].includes(m.status)?"good":m.priority==="urgent"?"bad":"")+'">'+escapeHTML((m.priority||"normal").toUpperCase())+' · '+escapeHTML((m.status||"open").replaceAll("_"," "))+'</span></div><p class="small">'+(app?escapeHTML(app.unit_name)+" · ":"")+escapeHTML(dateText(m.created_at))+'</p><p style="white-space:pre-wrap">'+escapeHTML(m.description)+'</p><div class="field"><label>STATUS</label><select id="ccMaintStatus_'+m.id+'">'+["open","in_progress","waiting_parts","resolved","closed"].map(v=>'<option value="'+v+'" '+(m.status===v?"selected":"")+'>'+v.replaceAll("_"," ")+'</option>').join("")+'</select></div><div class="field"><label>RESOLUTION / FOLLOW-UP NOTES</label><textarea id="ccMaintNotes_'+m.id+'" placeholder="Parts ordered, repair completed, follow-up needed...">'+escapeHTML(m.resolution_notes||"")+'</textarea></div><button class="btn secondary" onclick="saveCommandMaintenance(\''+m.id+'\')">Save Maintenance Update</button></article>';
+  }).join(""):'';
+  const supportForm='<p class="small">Report a Command Center bug or data issue. This creates a ticket in FD ON FIRE Feedback &amp; Support and makes it visible in your separate Owner Control Center support inbox. Do not include patient information, passwords, or sensitive incident details.</p>'+selectField("ccProblemType","PROBLEM TYPE",'<option value="bug">Something is broken</option><option value="data">Incorrect or missing information</option><option value="access">Access or permission problem</option><option value="other">Other Command Center issue</option>')+inputField("ccProblemTitle","SHORT TITLE","Example: Apparatus readiness count is incorrect")+textArea("ccProblemDetails","WHAT HAPPENED?","Include the screen, what you expected, and what happened.")+'<button class="btn" onclick="submitCommandCenterProblem()">Send to FD ON FIRE Support</button><p id="ccProblemMessage" class="message"></p>';
   setModuleContent(
     modulePanel("Department Snapshot",'<div class="cc-grid"><div class="cc-stat"><b>'+Number(members.count||0)+'</b><span>DEPARTMENT MEMBERS</span></div><div class="cc-stat"><b class="'+(openRuns.count?"cc-warn":"cc-good")+'">'+Number(openRuns.count||0)+'</b><span>OPEN INCIDENTS</span></div><div class="cc-stat"><b>'+apparatusRows.length+'</b><span>APPARATUS LISTED</span></div><div class="cc-stat"><b>'+upcoming.length+'</b><span>UPCOMING EVENTS</span></div></div><button class="btn secondary cc-refresh" onclick="loadCommandCenter()">↻ Refresh Readiness</button>')+
     modulePanel("Personnel Response Status",'<div class="cc-grid"><div class="cc-stat"><b class="cc-good">'+available+'</b><span>AVAILABLE</span></div><div class="cc-stat"><b class="cc-warn">'+responding+'</b><span>RESPONDING</span></div><div class="cc-stat"><b class="cc-bad">'+unavailable+'</b><span>UNAVAILABLE</span></div><div class="cc-stat"><b>'+responseRows.length+'</b><span>STATUS ENTRIES</span></div></div><p class="small">These are member-posted response statuses, not a live dispatch or guaranteed staffing count.</p>')+
     modulePanel("Apparatus Readiness",'<div class="small" style="margin-bottom:10px">Recorded fleet status: '+apparatusStatusText+'</div><div class="cc-grid"><div class="cc-stat"><b class="'+(needsCheck?"cc-warn":"cc-good")+'">'+needsCheck+'</b><span>NO CHECK ON RECORD</span></div><div class="cc-stat"><b class="'+(attentionChecks?"cc-warn":"cc-good")+'">'+attentionChecks+'</b><span>CHECK NOT MARKED PASSED</span></div></div>'+readinessHtml)+
+    modulePanel("Maintenance & Equipment Problems",'<div class="cc-grid"><div class="cc-stat"><b class="'+(activeMaintenance.length?"cc-warn":"cc-good")+'">'+activeMaintenance.length+'</b><span>OPEN REQUESTS</span></div><div class="cc-stat"><b class="'+(urgentMaintenance?"cc-bad":"cc-good")+'">'+urgentMaintenance+'</b><span>HIGH / URGENT</span></div></div>'+maintenanceAdmin+maintHtml+'<details class="help-item"><summary>Report an equipment or station problem</summary>'+inputField("ccMaintTitle","PROBLEM TITLE","Example: Engine 1 compartment latch damaged")+selectField("ccMaintApparatus","APPARATUS",maintenanceOptions)+selectField("ccMaintPriority","PRIORITY",'<option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="urgent">Urgent</option>')+textArea("ccMaintDescription","DESCRIPTION","Describe the issue, location, and any immediate precautions.")+'<button class="btn" onclick="createCommandMaintenance()">Submit Maintenance Request</button><p id="ccMaintMessage" class="message"></p></details>'+(chiefControls?'<h3>Chief Maintenance Queue</h3>'+(maintenanceAdminHtml||'<p class="small">No maintenance requests have been submitted.</p>'):'') )+
     modulePanel("Training & Certification Watch",'<div class="cc-grid"><div class="cc-stat"><b class="'+(expired?"cc-bad":"cc-good")+'">'+expired+'</b><span>EXPIRED RECORDS</span></div><div class="cc-stat"><b class="'+(expiring?"cc-warn":"cc-good")+'">'+expiring+'</b><span>EXPIRING IN 30 DAYS</span></div></div>'+trainingHtml)+
     modulePanel("Upcoming Department Events",eventHtml)+
-    modulePanel("Readiness Notes",'<p class="small">This Command Center summarizes information already entered in FD ON FIRE. It does not verify actual emergency response capability, replace dispatch, or certify that equipment is safe for service. Keep apparatus and personnel status current in their respective modules.</p>')
+    modulePanel("Weekly Chief's Report",'<p class="small">A live seven-day summary built from department records. Counts are based on what has been entered in FD ON FIRE and what your account is permitted to view.</p><div class="cc-grid"><div class="cc-stat"><b>'+Number(weekRuns.count||0)+'</b><span>INCIDENTS ENTERED · 7 DAYS</span></div><div class="cc-stat"><b>'+Number(weekChecks.count||0)+'</b><span>APPARATUS CHECKS · 7 DAYS</span></div><div class="cc-stat"><b>'+Number(weekTraining.count||0)+'</b><span>TRAINING RECORDS · 7 DAYS</span></div><div class="cc-stat"><b>'+Number(weekEvents.count||0)+'</b><span>EVENTS · NEXT 30 DAYS</span></div></div><p class="small">Open maintenance: '+activeMaintenance.length+' · High / urgent: '+urgentMaintenance+' · Expired training visible to you: '+expired+'</p><button class="btn secondary" onclick="copyCommandCenterReport()">Copy Weekly Report</button><textarea id="ccWeeklyReportText" readonly rows="10">'+escapeHTML(weeklyText)+'</textarea><p id="ccWeeklyReportMessage" class="message"></p>')+
+    modulePanel("Report a Command Center Problem",supportForm)+
+    modulePanel("Readiness & Safety Notes",'<p class="small">This Command Center summarizes information entered in FD ON FIRE. It does not replace dispatch, incident command, official incident/EMS records, required inspections, or a chief\'s determination that equipment and personnel are operationally ready. Do not use it as a live emergency response status board.</p>')
   );
+}
+
+async function createCommandMaintenance(){
+  const title=el("ccMaintTitle")?.value.trim()||"";
+  const description=el("ccMaintDescription")?.value.trim()||"";
+  const apparatus_id=el("ccMaintApparatus")?.value||null;
+  const priority=el("ccMaintPriority")?.value||"normal";
+  if(title.length<3)return msg("ccMaintMessage","Enter a problem title with at least 3 characters.");
+  if(description.length<10)return msg("ccMaintMessage","Describe the problem in at least 10 characters.");
+  const button=document.querySelector('button[onclick="createCommandMaintenance()"]');
+  if(button){button.disabled=true;button.textContent="Submitting...";}
+  try{
+    const {error}=await db.from("fd_maintenance_requests").insert({department_id:deptId(),apparatus_id,reported_by:currentUser.id,title,description,priority});
+    if(error)throw error;
+    msg("moduleMessage","Maintenance request submitted.", "success");
+    await loadCommandCenter();
+  }catch(error){msg("ccMaintMessage",error.message||"Could not submit maintenance request.");}
+  finally{if(button){button.disabled=false;button.textContent="Submit Maintenance Request";}}
+}
+
+async function saveCommandMaintenance(id){
+  if(!isChief())return msg("moduleMessage","Only department leadership can update maintenance requests.");
+  const status=el("ccMaintStatus_"+id)?.value||"open";
+  const resolution_notes=el("ccMaintNotes_"+id)?.value.trim()||null;
+  try{
+    const updates={status,resolution_notes,updated_at:new Date().toISOString(),closed_at:["resolved","closed"].includes(status)?new Date().toISOString():null};
+    const {error}=await db.from("fd_maintenance_requests").update(updates).eq("id",id).eq("department_id",deptId());
+    if(error)throw error;
+    msg("moduleMessage","Maintenance request updated.","success");
+    await loadCommandCenter();
+  }catch(error){showError(error);}
+}
+
+async function submitCommandCenterProblem(){
+  const kind=el("ccProblemType")?.value||"bug";
+  const subject="[COMMAND CENTER] "+(el("ccProblemTitle")?.value.trim()||"");
+  const details=el("ccProblemDetails")?.value.trim()||"";
+  if(subject.length<18)return msg("ccProblemMessage","Enter a short problem title.");
+  if(details.length<10)return msg("ccProblemMessage","Please describe what happened.");
+  const button=document.querySelector('button[onclick="submitCommandCenterProblem()"]');
+  if(button){button.disabled=true;button.textContent="Sending...";}
+  try{
+    const {error}=await db.from("fd_feedback").insert({
+      department_id:deptId(),submitted_by:currentUser.id,category:"problem",subject,
+      details:"FD ON FIRE COMMAND CENTER SUPPORT REPORT\nProblem type: "+kind+"\nDepartment: "+(currentDepartment?.departments?.name||"Department")+
+        "\nApp section: Command Center\nReported: "+new Date().toISOString()+"\n\n"+details
+    });
+    if(error)throw error;
+    msg("ccProblemMessage","Sent. This report is now in FD ON FIRE Feedback & Support and the Owner Control Center support inbox.","success");
+    const t=el("ccProblemTitle"),d=el("ccProblemDetails");if(t)t.value="";if(d)d.value="";
+  }catch(error){msg("ccProblemMessage",error.message||"Could not send the support report.");}
+  finally{if(button){button.disabled=false;button.textContent="Send to FD ON FIRE Support";}}
+}
+
+async function copyCommandCenterReport(){
+  const value=el("ccWeeklyReportText")?.value||"";
+  try{
+    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);}
+    else {const box=el("ccWeeklyReportText");box.focus();box.select();document.execCommand("copy");}
+    msg("ccWeeklyReportMessage","Weekly report copied.","success");
+  }catch(error){msg("ccWeeklyReportMessage","Select the report text and copy it manually.");}
 }
 
 // DASHBOARD COUNTS
