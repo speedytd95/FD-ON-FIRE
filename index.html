@@ -1341,16 +1341,32 @@ function readFDSettings(){
 }
 function writeFDSettings(value){localStorage.setItem(fdSettingKey(),JSON.stringify(value));}
 const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","FD ON FIRE Quiz","Announcements","Department Chat","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
-function loadFDSettings(){
+async function loadFDSettings(){
   const cfg=readFDSettings(),hidden=cfg.hiddenModules||[],tone=cfg.alertTone||"truck";
+  const accessResult=await db.from("fd_department_access").select("expires_at").eq("department_id",deptId()).maybeSingle();
+  const accessExpiry=accessResult.data?.expires_at?new Date(accessResult.data.expires_at).toLocaleDateString():"No tester access code redeemed";
   const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","FD ON FIRE Quiz":"FD ON FIRE Quiz","Announcements":"Announcements","Department Chat":"Department Chat","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
   const choices=fdDashboardModules.map(n=>'<label style="display:flex;align-items:center;gap:10px;margin:9px 0"><input type="checkbox" style="width:auto" '+(!hidden.includes(n)?"checked":"")+' onchange="setDashboardModule(\''+n.replace(/'/g,"\\'")+'\',this.checked)"><span>'+escapeHTML(labels[n])+'</span></label>').join("");
   const rules=cfg.rules||"";
   setModuleContent(
     modulePanel("1 · Custom Dashboard",'<p class="small">Choose which tiles appear on your dashboard. These preferences apply to your account on this device.</p>'+choices)+
     modulePanel("2 · Department Rules & Procedures",'<p class="small">Keep your department rules and reminders in one place. This draft is currently saved on this device only; it is not shared with other members yet.</p><label for="fdDepartmentRules">DEPARTMENT RULES / PROCEDURES</label><textarea id="fdDepartmentRules" placeholder="Add response procedures, expectations, and department-specific reminders...">'+escapeHTML(rules)+'</textarea><button class="btn secondary" onclick="saveDepartmentRules()">Save Rules on This Device</button>')+
-    modulePanel("3 · Department Alert Sounds",'<p class="small">Choose a sound and preview it. The sound can play on this device after you publish an announcement or add a calendar event. Phone-wide alerts to other members require a separate push-notification setup.</p>'+selectField("fdAlertTone","ALERT SOUND",'<option value="truck" '+(tone==="truck"?"selected":"")+'>Fire truck air horn</option><option value="train" '+(tone==="train"?"selected":"")+'>Train horn</option><option value="bell" '+(tone==="bell"?"selected":"")+'>Fire station bell</option><option value="siren" '+(tone==="siren"?"selected":"")+'>Fire truck siren</option>')+'<button class="btn secondary" onclick="saveFDAlertTone()">Save Alert Sound</button><button class="btn ghost" onclick="previewFDAlert()">▶ Preview Selected Sound</button><p id="fdSettingsMessage" class="message"></p>')
+    modulePanel("3 · Department Alert Sounds",'<p class="small">Choose a sound and preview it. The sound can play on this device after you publish an announcement or add a calendar event. Phone-wide alerts to other members require a separate push-notification setup.</p>'+selectField("fdAlertTone","ALERT SOUND",'<option value="truck" '+(tone==="truck"?"selected":"")+'>Fire truck air horn</option><option value="train" '+(tone==="train"?"selected":"")+'>Train horn</option><option value="bell" '+(tone==="bell"?"selected":"")+'>Fire station bell</option><option value="siren" '+(tone==="siren"?"selected":"")+'>Fire truck siren</option>')+'<button class="btn secondary" onclick="saveFDAlertTone()">Save Alert Sound</button><button class="btn ghost" onclick="previewFDAlert()">▶ Preview Selected Sound</button><p id="fdSettingsMessage" class="message"></p>'),
+    modulePanel("4 · Tester / Free Access",'<p class="small">Enter a code supplied by the FD ON FIRE owner to add 30 days or 365 days to this department’s access record. The code is redeemed for the department you are currently signed into.</p><p class="small"><b>Current access record:</b> '+escapeHTML(accessExpiry)+'</p><label for="fdAccessCode">ACCESS CODE</label><input id="fdAccessCode" autocomplete="off" placeholder="FD-ONF-XXXX-XXXX"><button class="btn secondary" onclick="redeemFDTesterCode()">Redeem Department Code</button><p id="fdAccessCodeMessage" class="message"></p>')
   );
+}
+function redeemFDTesterCode(){
+  const input=el("fdAccessCode"),code=input?.value.trim();
+  if(!code)return msg("fdAccessCodeMessage","Enter the access code first.");
+  const button=document.querySelector('button[onclick="redeemFDTesterCode()"]');
+  if(button){button.disabled=true;button.textContent="Redeeming...";}
+  db.rpc("fd_redeem_owner_access_code",{p_code:code,p_department_id:deptId()}).then(async({data,error})=>{
+    if(error)throw error;
+    msg("fdAccessCodeMessage","Code accepted. Department access record now expires "+new Date(data.expires_at).toLocaleDateString()+".","success");
+    input.value="";
+    await loadFDSettings();
+  }).catch(error=>msg("fdAccessCodeMessage",error.message||"Could not redeem that code."))
+    .finally(()=>{if(button){button.disabled=false;button.textContent="Redeem Department Code";}});
 }
 function setDashboardModule(name,visible){
   const cfg=readFDSettings();cfg.hiddenModules=cfg.hiddenModules||[];
