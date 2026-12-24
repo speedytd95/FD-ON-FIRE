@@ -2490,54 +2490,66 @@ async function loadMembers(){
 // REPORTS
 
 async function loadReports(){
-
-  const [runs,openRuns,apparatus,members,ems]=await Promise.all([
-
+  const now=new Date();
+  const since72=new Date(now.getTime()-72*60*60*1000).toISOString();
+  const since30=new Date(now.getTime()-30*24*60*60*1000).toISOString();
+  const since365=new Date(now.getTime()-365*24*60*60*1000).toISOString();
+  const [runs,incidents,apparatus,members,checks,training]=await Promise.all([
     db.from("fd_department_run_totals").select("total_runs").eq("department_id",deptId()).maybeSingle(),
-
-    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
-
-    db.from("fd_apparatus").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
-
+    db.from("fd_incidents").select("id,call_type,status,dispatched_at").eq("department_id",deptId()).gte("dispatched_at",since72).order("dispatched_at",{ascending:false}).limit(500),
+    db.from("fd_apparatus").select("id,unit_name,status").eq("department_id",deptId()).order("unit_name"),
     db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
-
-    db.from("fd_ems_items").select("id",{count:"exact",head:true}).eq("department_id",deptId())
-
+    db.from("fd_apparatus_checks").select("id,overall_status,created_at").eq("department_id",deptId()).gte("created_at",since30).order("created_at",{ascending:false}).limit(500),
+    db.from("fd_training_records").select("course_name,hours,completed_on").eq("department_id",deptId()).gte("completed_on",since365.slice(0,10)).order("completed_on",{ascending:false}).limit(1000)
   ]);
-
-  [runs,openRuns,apparatus,members,ems].forEach(r=>{if(r.error)throw r.error;});
-
-  const totalRuns=runs.data?.total_runs??0;
-
-  setModuleContent(modulePanel("Department Summary",`
-
-    <div class="quickstats">
-
-      <div class="stat"><b>${totalRuns}</b><span>TOTAL FIRE &amp; EMS RUNS</span></div>
-
-      <div class="stat"><b>${openRuns.count??0}</b><span>OPEN RUNS</span></div>
-
-      <div class="stat"><b>${apparatus.count??0}</b><span>APPARATUS</span></div>
-
-    </div>
-
-    <div class="quickstats">
-
-      <div class="stat"><b>${members.count??0}</b><span>MEMBERS</span></div>
-
-      <div class="stat"><b>${ems.count??0}</b><span>EMS ITEMS</span></div>
-
-      <div class="stat"><b>${Math.max(0,totalRuns-(openRuns.count??0))}</b><span>CLOSED RUNS</span></div>
-
-    </div>
-
-    <p class="small">Run records are automatically deleted after 72 hours. The all-time run count is retained without storing incident details.</p>
-
-  `));
-
+  [runs,incidents,apparatus,members,checks,training].forEach(r=>{if(r.error)throw r.error;});
+  const totalRuns=Number(runs.data?.total_runs??0);
+  const openCount=(incidents.data||[]).filter(x=>x.status==="open"||x.status==="active").length;
+  const outCount=(apparatus.data||[]).filter(x=>(x.status||"").toLowerCase().includes("out")).length;
+  const issueChecks=(checks.data||[]).filter(x=>x.overall_status!=="passed").length;
+  const trainingHours=(training.data||[]).reduce((sum,x)=>sum+Number(x.hours||0),0);
+  const callTypes={};(incidents.data||[]).forEach(x=>{const k=x.call_type||"Unspecified";callTypes[k]=(callTypes[k]||0)+1;});
+  const checkTypes={};(checks.data||[]).forEach(x=>{const k=x.overall_status||"Unspecified";checkTypes[k]=(checkTypes[k]||0)+1;});
+  const rows=[
+    ["Report","FD ON FIRE Department Summary"],
+    ["Department",currentDepartment?.name||"Current department"],
+    ["Generated",now.toLocaleString()],
+    ["Lifetime Fire & EMS Runs",totalRuns],
+    ["Incident details available (last 72 hours)",(incidents.data||[]).length],
+    ["Open incidents in retained window",openCount],
+    ["Members",members.count??0],
+    ["Apparatus",(apparatus.data||[]).length],
+    ["Out-of-service apparatus",outCount],
+    ["Apparatus checks (last 30 days)",(checks.data||[]).length],
+    ["Checks needing attention (last 30 days)",issueChecks],
+    ["Training courses (last 365 days)",(training.data||[]).length],
+    ["Training hours (last 365 days)",trainingHours.toFixed(1)],
+    ["",""],
+    ["Call Type (last 72 hours)","Count"],
+    ...Object.entries(callTypes),
+    ["",""],
+    ["Apparatus Check Result (last 30 days)","Count"],
+    ...Object.entries(checkTypes),
+    ["",""],
+    ["Apparatus Unit","Status"],
+    ...(apparatus.data||[]).map(x=>[x.unit_name,x.status||"Unknown"])
+  ];
+  window.fdReportExportRows=rows;
+  const callTypeHtml=Object.entries(callTypes).map(([name,count])=>'<div class="record"><div class="rowline"><b>'+escapeHTML(name)+'</b><span class="pill">'+count+'</span></div></div>').join("")||'<p class="small">No incident details remain in the 72-hour reporting window.</p>';
+  const apparatusHtml=(apparatus.data||[]).map(x=>'<div class="record"><div class="rowline"><b>'+escapeHTML(x.unit_name)+'</b><span class="pill '+((x.status||"").toLowerCase().includes("out")?"":"good")+'">'+escapeHTML(x.status||"Unknown")+'</span></div></div>').join("")||'<p class="small">No apparatus registered.</p>';
+  const summary='<div class="quickstats"><div class="stat"><b>'+totalRuns+'</b><span>LIFETIME RUNS</span></div><div class="stat"><b>'+(incidents.data||[]).length+'</b><span>DETAILS RETAINED · 72 HOURS</span></div><div class="stat"><b>'+openCount+'</b><span>OPEN INCIDENTS</span></div><div class="stat"><b>'+(members.count??0)+'</b><span>MEMBERS</span></div></div><div class="quickstats"><div class="stat"><b>'+(apparatus.data||[]).length+'</b><span>APPARATUS</span></div><div class="stat"><b>'+outCount+'</b><span>OUT OF SERVICE</span></div><div class="stat"><b>'+(checks.data||[]).length+'</b><span>CHECKS · 30 DAYS</span></div><div class="stat"><b>'+trainingHours.toFixed(1)+'</b><span>TRAINING HOURS · 365 DAYS</span></div></div><p class="small">Incident details are automatically removed after 72 hours; lifetime run totals remain. Training and apparatus inspection summaries use their own retained records.</p><button class="btn" onclick="downloadFDReportCSV()">Download Department Summary CSV</button>';
+  setModuleContent(modulePanel("Department Performance Summary",summary)+modulePanel("Incident Types · Last 72 Hours",callTypeHtml)+modulePanel("Apparatus Readiness",apparatusHtml));
 }
-
-
+function downloadFDReportCSV(){
+  const rows=window.fdReportExportRows||[];
+  if(!rows.length)return msg("moduleMessage","Generate the report first.");
+  const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;link.download="FD-ON-FIRE-Department-Report-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
 
 // DAILY APPARATUS CHECKS
 async function loadApparatusChecks(){
