@@ -1193,8 +1193,9 @@ async function loadCommandCenter(){
   const in30Date=in30.toISOString().slice(0,10);
   const weekAgo=new Date(now);weekAgo.setDate(weekAgo.getDate()-7);
   const weekStart=weekAgo.toISOString();
-  const [members,openRuns,response,apparatus,checks,training,events,maintenance,weekRuns,weekChecks,weekTraining,weekEvents]=await Promise.all([
+  const [members,memberRoster,openRuns,response,apparatus,checks,training,events,maintenance,weekRuns,weekChecks,weekTraining,weekEvents]=await Promise.all([
     db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+    db.from("department_members").select("user_id,role").eq("department_id",deptId()),
     db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
     db.from("fd_response_status").select("status,updated_at").eq("department_id",deptId()).order("updated_at",{ascending:false}),
     db.from("fd_apparatus").select("id,unit_name,status").eq("department_id",deptId()).order("unit_name"),
@@ -1207,11 +1208,27 @@ async function loadCommandCenter(){
     db.from("fd_training_records").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
     db.from("fd_department_events").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("event_date",today).lte("event_date",in30Date)
   ]);
-  [members,openRuns,response,apparatus,checks,training,events,maintenance,weekRuns,weekChecks,weekTraining,weekEvents].forEach(r=>{if(r.error)throw r.error;});
+  [members,memberRoster,openRuns,response,apparatus,checks,training,events,maintenance,weekRuns,weekChecks,weekTraining,weekEvents].forEach(r=>{if(r.error)throw r.error;});
+  const rosterRows=memberRoster.data||[];
+  const rosterIds=rosterRows.map(r=>r.user_id).filter(Boolean);
+  let rosterProfiles=[],rosterDirectory=[];
+  if(rosterIds.length){
+    const [rp,rd]=await Promise.all([db.from("profiles").select("id,full_name").in("id",rosterIds),db.from("fd_member_directory").select("user_id,firefighter_number").eq("department_id",deptId()).in("user_id",rosterIds)]);
+    if(!rp.error)rosterProfiles=rp.data||[];else console.warn("Could not load roster names:",rp.error.message);
+    if(!rd.error)rosterDirectory=rd.data||[];else console.warn("Could not load roster numbers:",rd.error.message);
+  }
+  const rosterNames={},rosterNumbers={};
+  rosterProfiles.forEach(p=>rosterNames[p.id]=p.full_name||"Department Member");
+  rosterDirectory.forEach(p=>rosterNumbers[p.user_id]=p.firefighter_number||"");
   const responseRows=response.data||[];
   const available=responseRows.filter(r=>r.status==="available").length;
   const responding=responseRows.filter(r=>r.status==="responding").length;
   const unavailable=responseRows.filter(r=>r.status==="unavailable").length;
+  const responseByUser={};responseRows.forEach(r=>responseByUser[r.user_id]=r);
+  const staleCutoff=now.getTime()-4*60*60*1000;
+  const accountabilityRows=rosterRows.map(m=>{const s=responseByUser[m.user_id];const updated=s?.updated_at?new Date(s.updated_at):null;const status=s?.status||"not_reported";return {user_id:m.user_id,name:rosterNames[m.user_id]||"Department Member",number:rosterNumbers[m.user_id]||"",role:m.role||"member",status,updated_at:s?.updated_at||null,stale:!!(updated&&updated.getTime()<staleCutoff)};}).sort((a,b)=>a.name.localeCompare(b.name));
+  const notReported=accountabilityRows.filter(r=>r.status==="not_reported").length;
+  const staleCount=accountabilityRows.filter(r=>r.stale).length;
   const apparatusRows=apparatus.data||[];
   const latestChecks={};
   (checks.data||[]).forEach(c=>{if(!latestChecks[c.apparatus_id])latestChecks[c.apparatus_id]=c;});
@@ -1265,6 +1282,7 @@ async function loadCommandCenter(){
   const supportForm='<p class="small">Report a Command Center bug or data issue. This creates a ticket in FD ON FIRE Feedback &amp; Support and makes it visible in your separate Owner Control Center support inbox. Do not include patient information, passwords, or sensitive incident details.</p>'+selectField("ccProblemType","PROBLEM TYPE",'<option value="bug">Something is broken</option><option value="data">Incorrect or missing information</option><option value="access">Access or permission problem</option><option value="other">Other Command Center issue</option>')+inputField("ccProblemTitle","SHORT TITLE","Example: Apparatus readiness count is incorrect")+textArea("ccProblemDetails","WHAT HAPPENED?","Include the screen, what you expected, and what happened.")+'<button class="btn" onclick="submitCommandCenterProblem()">Send to FD ON FIRE Support</button><p id="ccProblemMessage" class="message"></p>';
   setModuleContent(
     modulePanel("Department Snapshot",'<div class="cc-grid"><div class="cc-stat"><b>'+Number(members.count||0)+'</b><span>DEPARTMENT MEMBERS</span></div><div class="cc-stat"><b class="'+(openRuns.count?"cc-warn":"cc-good")+'">'+Number(openRuns.count||0)+'</b><span>OPEN INCIDENTS</span></div><div class="cc-stat"><b>'+apparatusRows.length+'</b><span>APPARATUS LISTED</span></div><div class="cc-stat"><b>'+upcoming.length+'</b><span>UPCOMING EVENTS</span></div></div><button class="btn secondary cc-refresh" onclick="loadCommandCenter()">↻ Refresh Readiness</button>')+
+    (chiefControls?modulePanel("Personnel Accountability Board",'<p class="small">Roster-based view of member-posted availability. NO STATUS REPORTED means no status record is visible; STALE means the last update is over four hours old. Confirm personnel through radio or your department accountability process.</p><div class="cc-grid"><div class="cc-stat"><b>'+accountabilityRows.length+'</b><span>ROSTER MEMBERS</span></div><div class="cc-stat"><b class="'+(notReported?'cc-warn':'cc-good')+'">'+notReported+'</b><span>NO STATUS REPORTED</span></div><div class="cc-stat"><b class="'+(staleCount?'cc-warn':'cc-good')+'">'+staleCount+'</b><span>STALE OVER 4 HOURS</span></div><div class="cc-stat"><b>'+responding+'</b><span>RESPONDING</span></div></div>'+(accountabilityRows.length?accountabilityRows.map(m=>{const label=m.status==='not_reported'?'NO STATUS REPORTED':m.status.replaceAll('_',' ').toUpperCase();const tone=m.status==='unavailable'?'bad':m.stale||m.status==='not_reported'?'bad':m.status==='available'?'good':'';return '<div class="cc-item"><div><strong>'+escapeHTML(m.name)+(m.number?' · '+escapeHTML(m.number):'')+'</strong><small>'+escapeHTML(m.role.replaceAll('_',' '))+(m.updated_at?' · Updated '+escapeHTML(dateText(m.updated_at)):' · No status update recorded')+(m.stale?' · STALE':'')+'</small></div><span class="pill '+tone+'">'+escapeHTML(label)+'</span></div>';}).join(''):'<p class="small">No roster members are visible to this account.</p>'):'')+
     (chiefControls?modulePanel("Live Response Location Tracker",'<p class="small">Only authorized chiefs can view these opt-in locations. Updates depend on the member\'s phone, browser permissions, connectivity, and background restrictions.</p>'+liveLocationHtml):'')+
     modulePanel("Personnel Response Status",'<div class="cc-grid"><div class="cc-stat"><b class="cc-good">'+available+'</b><span>AVAILABLE</span></div><div class="cc-stat"><b class="cc-warn">'+responding+'</b><span>RESPONDING</span></div><div class="cc-stat"><b class="cc-bad">'+unavailable+'</b><span>UNAVAILABLE</span></div><div class="cc-stat"><b>'+responseRows.length+'</b><span>STATUS ENTRIES</span></div></div><p class="small">These are member-posted response statuses, not a live dispatch or guaranteed staffing count.</p>')+
     modulePanel("Apparatus Readiness",'<div class="small" style="margin-bottom:10px">Recorded fleet status: '+apparatusStatusText+'</div><div class="cc-grid"><div class="cc-stat"><b class="'+(needsCheck?"cc-warn":"cc-good")+'">'+needsCheck+'</b><span>NO CHECK ON RECORD</span></div><div class="cc-stat"><b class="'+(attentionChecks?"cc-warn":"cc-good")+'">'+attentionChecks+'</b><span>CHECK NOT MARKED PASSED</span></div></div>'+readinessHtml)+
