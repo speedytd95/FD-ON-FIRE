@@ -953,15 +953,39 @@ function hideFDWelcomeSplash(){
 
 async function login(){
 
+  const button=document.querySelector('button[onclick="login()"]');
   const c=credentials();
 
   if(!c.email||!c.password)return msg("authMessage","Enter your email and password.");
+  if(!db?.auth)return msg("authMessage","The secure sign-in service did not load. Please refresh and try again.");
 
-  const {data,error}=await db.auth.signInWithPassword(c);
+  if(button){button.disabled=true;button.textContent="Signing in...";}
+  msg("authMessage","Signing in...","success");
 
-  if(error)return msg("authMessage",error.message);
+  try{
+    const result=await Promise.race([
+      db.auth.signInWithPassword(c),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Sign-in is taking too long. Check your connection and try again.")),15000))
+    ]);
 
-  currentUser=data.user;await startApp();
+    if(result.error){
+      msg("authMessage",result.error.message);
+      return;
+    }
+
+    if(!result.data?.user){
+      msg("authMessage","Sign-in did not return an account. Please try again.");
+      return;
+    }
+
+    currentUser=result.data.user;
+    await startApp();
+
+  }catch(error){
+    msg("authMessage",error?.message||"Something stopped sign-in. Please try again.");
+  }finally{
+    if(button){button.disabled=false;button.textContent="Log In";}
+  }
 
 }
 
