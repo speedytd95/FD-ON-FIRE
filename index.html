@@ -640,7 +640,7 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     <button class="tile" onclick="showModule('Apparatus Checks')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M14 8h20a3 3 0 0 1 3 3v29H11V11a3 3 0 0 1 3-3zM18 8V5h12v3M17 18l3 3 6-7M29 19h4M17 29l3 3 6-7M29 30h4"/></svg></span><span><strong>Apparatus Checks</strong><small>Daily vehicle and equipment inspections</small></span></button>
 
     <button class="tile" onclick="showModule('Training & Certifications')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M24 5 39 11v11c0 10-6 16-15 21C15 38 9 32 9 22V11zM17 24l5 5 10-12M18 12h12"/></svg></span><span><strong>Training &amp; Certifications</strong><small>Training hours and expiration dates</small></span></button>
-    <button class="tile" onclick="showModule('FD ON FIRE Academy')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M25 4c2 8-4 10-2 16 2-3 5-5 8-8 5 7 9 13 7 21-2 7-8 11-15 11S9 38 8 30c-1-8 4-14 11-21 0 7 2 9 4 11 4-6 2-11 2-16zM18 32c0-4 3-7 6-10 0 5 5 6 5 11a6 6 0 0 1-11-1z"/></svg></span><span><strong>FD ON FIRE Academy</strong><small>Built-in Firefighter, EMR and EMT training quizzes</small></span></button>
+    <button class="tile" onclick="showModule('FD ON FIRE Quiz')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M25 4c2 8-4 10-2 16 2-3 5-5 8-8 5 7 9 13 7 21-2 7-8 11-15 11S9 38 8 30c-1-8 4-14 11-21 0 7 2 9 4 11 4-6 2-11 2-16zM18 32c0-4 3-7 6-10 0 5 5 6 5 11a6 6 0 0 1-11-1z"/></svg></span><span><strong>FD ON FIRE Quiz</strong><small>Built-in Firefighter, EMR and EMT training quizzes</small></span></button>
 
     <button class="tile" onclick="showModule('Announcements')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M9 28h7l19 8V12l-19 8H9zM16 28l3 11h7l-4-9M39 19a7 7 0 0 1 0 10"/></svg></span><span><strong>Announcements</strong><small>Department-wide updates from the Chief</small></span></button>
 
@@ -1340,10 +1340,10 @@ function readFDSettings(){
   try{return JSON.parse(localStorage.getItem(fdSettingKey())||"{}");}catch(e){return {};}
 }
 function writeFDSettings(value){localStorage.setItem(fdSettingKey(),JSON.stringify(value));}
-const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","FD ON FIRE Academy","Announcements","Department Chat","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
+const fdDashboardModules=["Fire & EMS Runs","Who Is Responding","Apparatus Checks","Training & Certifications","FD ON FIRE Quiz","Announcements","Department Chat","EMS Select","Apparatus","Members","Reports","Chief’s Section","Department Treasury","Firefighter Management"];
 function loadFDSettings(){
   const cfg=readFDSettings(),hidden=cfg.hiddenModules||[],tone=cfg.alertTone||"truck";
-  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","FD ON FIRE Academy":"FD ON FIRE Academy","Announcements":"Announcements","Department Chat":"Department Chat","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
+  const labels={"Fire & EMS Runs":"Fire & EMS Runs","Who Is Responding":"Who Is Responding","Apparatus Checks":"Apparatus Checks","Training & Certifications":"Training & Certifications","FD ON FIRE Quiz":"FD ON FIRE Quiz","Announcements":"Announcements","Department Chat":"Department Chat","EMS Select":"EMS Select","Apparatus":"Apparatus","Members":"Members","Reports":"Reports","Chief’s Section":"Chief’s Section","Department Treasury":"Department Treasury","Firefighter Management":"Firefighter Management"};
   const choices=fdDashboardModules.map(n=>'<label style="display:flex;align-items:center;gap:10px;margin:9px 0"><input type="checkbox" style="width:auto" '+(!hidden.includes(n)?"checked":"")+' onchange="setDashboardModule(\''+n.replace(/'/g,"\\'")+'\',this.checked)"><span>'+escapeHTML(labels[n])+'</span></label>').join("");
   const rules=cfg.rules||"";
   setModuleContent(
@@ -1415,7 +1415,7 @@ async function showModule(name){
     "Who Is Responding":"Personnel availability and response status",
     "Apparatus Checks":"Daily apparatus and equipment inspections",
     "Training & Certifications":"Department training records and certification expirations",
-    "FD ON FIRE Academy":"Built-in Firefighter, EMR and EMT training quizzes",
+    "FD ON FIRE Quiz":"Built-in Firefighter, EMR and EMT training quizzes",
     "Announcements":"Official department announcements",
     "Department Chat":"Live conversation with members of your department",
     "Fire Service News":"National fire news, wildfire updates, and new fire technology",
@@ -1455,7 +1455,7 @@ async function showModule(name){
     else if(name==="Who Is Responding")await loadResponding();
     else if(name==="Apparatus Checks")await loadApparatusChecks();
     else if(name==="Training & Certifications")await loadTrainingRecords();
-    else if(name==="FD ON FIRE Academy")await loadAcademyModule();
+    else if(name==="FD ON FIRE Quiz")await loadAcademyModule();
     else if(name==="Announcements")await loadAnnouncements();
     else if(name==="Department Photos")await loadDepartmentPhotos();
     else if(name==="Fire Service News")loadFireServiceNews();
@@ -2229,7 +2229,7 @@ async function generateAcademyQuiz(){
       department_id:deptId(),created_by:currentUser.id,category,difficulty,questions
     }).select("id,created_at").single();
     if(saveError)throw saveError;
-    academyQuiz={quiz_id:saved.id,title:titles[category]||"FD ON FIRE Academy Quiz",category,difficulty,questions,created_at:saved.created_at};
+    academyQuiz={quiz_id:saved.id,title:titles[category]||"FD ON FIRE Quiz Quiz",category,difficulty,questions,created_at:saved.created_at};
     academyQuestionIndex=0;academyAnswers=[];academyAnswered=false;
     if(message){message.className="message success";message.textContent="Your quiz is ready. Questions came from the built-in bank—no AI service is used.";}
     renderAcademyQuestion();
@@ -2255,7 +2255,7 @@ function renderAcademyQuestion(){
   const feedback=academyAnswered
     ? '<div class="notice" style="border-color:'+(selected===q.correct_index?'#45c47a':'#d79b42')+';background:'+(selected===q.correct_index?'#173b2a':'#382b18')+'"><b>'+(selected===q.correct_index?'CORRECT':'NOT QUITE')+'</b><p>'+escapeHTML(q.explanation)+'</p></div>'
     : '<p class="small">Choose the best answer to see the explanation.</p>';
-  area.innerHTML='<div class="record" style="border-color:#a52b34"><div class="rowline"><b>'+escapeHTML(academyQuiz.title||"FD ON FIRE Academy")+'</b><span class="pill">'+progress+' / '+academyQuiz.questions.length+'</span></div><div style="height:6px;background:#303d49;border-radius:8px;margin:10px 0 16px"><div style="height:6px;width:'+(progress/academyQuiz.questions.length*100)+'%;background:#e3262e;border-radius:8px"></div></div><h3>'+escapeHTML(q.question)+'</h3>'+options+feedback+(academyAnswered?'<button class="btn" onclick="nextAcademyQuestion()">'+(progress===academyQuiz.questions.length?'FINISH QUIZ':'NEXT QUESTION')+'</button>':'')+'</div>';
+  area.innerHTML='<div class="record" style="border-color:#a52b34"><div class="rowline"><b>'+escapeHTML(academyQuiz.title||"FD ON FIRE Quiz")+'</b><span class="pill">'+progress+' / '+academyQuiz.questions.length+'</span></div><div style="height:6px;background:#303d49;border-radius:8px;margin:10px 0 16px"><div style="height:6px;width:'+(progress/academyQuiz.questions.length*100)+'%;background:#e3262e;border-radius:8px"></div></div><h3>'+escapeHTML(q.question)+'</h3>'+options+feedback+(academyAnswered?'<button class="btn" onclick="nextAcademyQuestion()">'+(progress===academyQuiz.questions.length?'FINISH QUIZ':'NEXT QUESTION')+'</button>':'')+'</div>';
 }
 
 function answerAcademyQuestion(index){
@@ -2285,7 +2285,7 @@ async function nextAcademyQuestion(){
 }
 
 async function loadAcademyModule(){
-  setModuleContent(modulePanel("FD ON FIRE Academy",`
+  setModuleContent(modulePanel("FD ON FIRE Quiz",`
     <p class="small">Choose a training area and difficulty. Each quiz draws 10 questions from the built-in bank of 900 questions. No AI connection or API key is needed.</p>
     ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Firefighter</option><option value="emr">EMR · Emergency Medical Responder</option><option value="emt">EMT · BLS</option>')}
     ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
@@ -2350,7 +2350,7 @@ async function loadTrainingRecords(){
     <button class="btn" onclick="saveTrainingRecord()">Save Certification</button>
   `);
   const expiring=mine.filter(r=>r.expires_on&&new Date(r.expires_on+"T23:59:59")>=new Date()&&new Date(r.expires_on+"T00:00:00")<=new Date(Date.now()+90*86400000)).length;
-  setModuleContent(modulePanel("FD ON FIRE Academy",`
+  setModuleContent(modulePanel("FD ON FIRE Quiz",`
     <p class="small">Choose a training area and difficulty. Each quiz draws 10 questions from the built-in bank of 900 questions. No AI connection or API key is needed.</p>
     ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Firefighter</option><option value="emr">EMR · Emergency Medical Responder</option><option value="emt">EMT · BLS</option>')}
     ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
