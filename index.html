@@ -605,6 +605,23 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
 </section>
 
+
+<section id="accessExpiredScreen" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">FD ON FIRE · Department access</div>
+    <h1>Free access has ended</h1>
+    <p id="accessExpiredDepartment" class="small">Your department's access period has expired.</p>
+  </div>
+  <div class="panel">
+    <h2>Enter a new access code</h2>
+    <p class="small">Ask the FD ON FIRE owner for a new 30-day or 365-day code. Redeeming it restores access for this department.</p>
+    <div class="field"><label for="expiredFDAccessCode">ACCESS CODE</label><input id="expiredFDAccessCode" autocomplete="off" placeholder="FD-ONF-XXXX-XXXX"></div>
+    <button class="btn" id="expiredRedeemButton" onclick="redeemExpiredDepartmentCode()">Redeem Access Code</button>
+    <p id="expiredAccessMessage" class="message"></p>
+    <button class="btn ghost" onclick="logout()">Sign Out</button>
+  </div>
+</section>
+
 <section id="dashboardScreen" class="hidden">
 
   <div class="hero">
@@ -794,7 +811,7 @@ function show(id){
 
   if(el("calendarPopover"))el("calendarPopover").classList.add("hidden");
 
-  ["authScreen","resetScreen","departmentScreen","dashboardScreen","moduleScreen","messagesScreen"]
+  ["authScreen","resetScreen","departmentScreen","accessExpiredScreen","dashboardScreen","moduleScreen","messagesScreen"]
 
     .forEach(x=>el(x).classList.add("hidden"));
 
@@ -1004,6 +1021,25 @@ async function startApp(){
     el("newsToggle").classList.remove("hidden");
 
     currentDepartment=membership[0];
+
+    // Enforce the department's owner-issued access expiry before opening the workspace.
+    // Departments without an access row are grandfathered to avoid locking out existing users.
+    const {data:departmentAccess,error:departmentAccessError}=await db.from("fd_department_access")
+      .select("expires_at").eq("department_id",deptId()).maybeSingle();
+    if(departmentAccessError){
+      show("accessExpiredScreen");
+      el("accessExpiredDepartment").textContent="We could not verify this department's access status. Please try again or contact FD ON FIRE support.";
+      msg("expiredAccessMessage",departmentAccessError.message);
+      return;
+    }
+    if(departmentAccess?.expires_at && new Date(departmentAccess.expires_at).getTime()<=Date.now()){
+      show("accessExpiredScreen");
+      el("accessExpiredDepartment").textContent=(currentDepartment.departments?.name||"This department")+" access expired "+new Date(departmentAccess.expires_at).toLocaleDateString()+". Enter a new owner-issued code to restore access.";
+      el("topStatus").textContent="DEPARTMENT ACCESS EXPIRED";
+      el("calendarToggle").classList.add("hidden");
+      el("newsToggle").classList.add("hidden");
+      return;
+    }
 
     const {data:myDirectory,error:directoryError}=await db.from("fd_member_directory")
       .select("firefighter_number,phone_number").eq("department_id",deptId()).eq("user_id",currentUser.id).maybeSingle();
@@ -1355,6 +1391,24 @@ async function loadFDSettings(){
     modulePanel("4 · Tester / Free Access",'<p class="small">Enter a code supplied by the FD ON FIRE owner to add 30 days or 365 days to this department’s access record. The code is redeemed for the department you are currently signed into.</p><p class="small"><b>Current access record:</b> '+escapeHTML(accessExpiry)+'</p><label for="fdAccessCode">ACCESS CODE</label><input id="fdAccessCode" autocomplete="off" placeholder="FD-ONF-XXXX-XXXX"><button class="btn secondary" onclick="redeemFDTesterCode()">Redeem Department Code</button><p id="fdAccessCodeMessage" class="message"></p>')
   );
 }
+async function redeemExpiredDepartmentCode(){
+  const input=el("expiredFDAccessCode"),code=input?.value.trim();
+  if(!code)return msg("expiredAccessMessage","Enter the access code first.");
+  const button=el("expiredRedeemButton");
+  if(button){button.disabled=true;button.textContent="Redeeming...";}
+  try{
+    const {data,error}=await db.rpc("fd_redeem_owner_access_code",{p_code:code,p_department_id:deptId()});
+    if(error)throw error;
+    msg("expiredAccessMessage","Code accepted. Access restored through "+new Date(data.expires_at).toLocaleDateString()+".","success");
+    input.value="";
+    await startApp();
+  }catch(error){
+    msg("expiredAccessMessage",error.message||"Could not redeem that code.");
+  }finally{
+    if(button){button.disabled=false;button.textContent="Redeem Access Code";}
+  }
+}
+
 function redeemFDTesterCode(){
   const input=el("fdAccessCode"),code=input?.value.trim();
   if(!code)return msg("fdAccessCodeMessage","Enter the access code first.");
@@ -1419,6 +1473,14 @@ function playSavedFDAlert(){
 async function showModule(name){
 
   if(!currentUser||!deptId())return;
+  const {data:liveAccess,error:liveAccessError}=await db.from("fd_department_access")
+    .select("expires_at").eq("department_id",deptId()).maybeSingle();
+  if(liveAccessError){msg("moduleMessage","Could not verify department access: "+liveAccessError.message);return;}
+  if(liveAccess?.expires_at && new Date(liveAccess.expires_at).getTime()<=Date.now()){
+    el("accessExpiredDepartment").textContent=(currentDepartment.departments?.name||"This department")+" access has expired. Enter a new owner-issued code to restore access.";
+    show("accessExpiredScreen");
+    return;
+  }
 
   if(currentModule==="FD ON FIRE Quiz"&&name!=="FD ON FIRE Quiz"&&academyPracticeRunning)pauseAcademyPracticeTimer();
   currentModule=name;
