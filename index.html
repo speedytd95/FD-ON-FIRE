@@ -685,6 +685,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
   </div>
 
   <button class="command-center-launch" onclick="showModule('Command Center')"><span><strong>FD ON FIRE COMMAND CENTER</strong><small>Department readiness at a glance · personnel · apparatus · training · events</small></span><span class="cc-icon">⌁</span></button>
+  <button class="command-center-launch" onclick="showModule('Operator Manual')"><span><strong>FD ON FIRE OPERATOR'S MANUAL</strong><small>Step-by-step instructions · feature guide · troubleshooting</small></span><span class="cc-icon">📖</span></button>
+
 
   <div class="sectionhead"><h2>Department Operations</h2><span>SELECT A MODULE</span></div>
 
@@ -1770,6 +1772,7 @@ async function showModule(name){
     "Feedback & Support":"Send feedback, review reports, and find troubleshooting help",
     "Settings":"Personal dashboard, department rules, and alert preferences",
     "Command Center":"Department readiness overview across personnel, apparatus, training, and events",
+    "Operator Manual":"How to use the app, understand each module, and troubleshoot common issues",
     "Organization Billing":"Regional organizations, connected departments, and subscriptions",
 
 
@@ -1800,6 +1803,7 @@ async function showModule(name){
     else if(name==="Department Chat")await loadDepartmentChat();
     else if(name==="Settings")await loadFDSettings();
     else if(name==="Command Center")await loadCommandCenter();
+    else if(name==="Operator Manual")loadOperatorManual();
     else if(name==="Organization Billing")await loadOrganizationBilling();
 
     else if(name==="Apparatus")await loadApparatus();
@@ -1848,6 +1852,53 @@ function loadFireServiceNews(){
       newsLink("NFPA Journal","Fire protection research, emerging issues and industry developments.","https://www.nfpa.org/news-blogs-and-articles/nfpa-journal")+
       newsLink("U.S. Fire Administration","Fire prevention, research, data and national fire service resources.","https://www.usfa.fema.gov/"))+
     modulePanel("About These Links",'<p class="small">FD ON FIRE links to the original publishers. Articles and photographs remain on their original websites. Publisher names and content belong to their respective owners. External links may change.</p>')
+  );
+}
+
+
+function loadOperatorManual(){
+  const sec=(title,html)=>'<details class="help-item"><summary>'+title+'</summary>'+html+'</details>';
+  const p=(s)=>'<p>'+s+'</p>';
+  const list=(a)=>'<ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+  const panel=(title,html)=>modulePanel(title,html);
+  setModuleContent(
+    panel("Welcome & Getting Started",p("This guide explains the main FD ON FIRE screens and normal operating steps. It is an operating aid—not a replacement for department SOPs, dispatch, radio procedures, official reports, medical direction, or certified training.")+list(["Sign in with your email and password, or create an account if you are new.","Create a department or enter the Join Code supplied by your department.","Use the dashboard tiles and shortcuts to open a feature.","Use Back to Dashboard to return home."])+p('<span class="small">Screens and permissions may change as the app is updated. Some functions are limited by department role.</span>'))+
+    panel("Dashboard & Navigation",p("The dashboard is the department home page. It displays department identity, totals for Fire & EMS Runs, Apparatus, and Members, the Command Center shortcut, module tiles, account information, and Feedback & Support.")+
+      sec("Account information",p("Enter your full name, firefighter number, and phone number, then select Save My Directory Information. These details support the department directory."))+
+      sec("Bottom navigation",p("Home returns to the dashboard; Runs opens Fire & EMS Runs; Fleet opens Apparatus; Members opens the roster; More opens the Chief’s Section, subject to access."))+
+      sec("Header controls",p("The calendar opens department events, the newspaper opens Fire Service News, and the gear opens appearance choices plus a shortcut to full Settings.")))+
+    panel("Responding & Personnel Availability",sec("Green RESPONDING button",p("Tap RESPONDING to begin the quick-response workflow. The app requests location permission before marking you EN ROUTE. If permitted, your location is shared with authorized department chiefs while tracking is active. Tap again to mark ON SCENE; tap again to clear the response and stop sharing. Location updates can be interrupted if the browser is closed or suspended."))+
+      sec("Personnel Availability",p("Open the tile to view members’ posted statuses. Select Available, Responding, or Unavailable, then tap Update My Status. Keep your status current.")))+
+    panel("Fire & EMS Runs",p("To create a run, enter the call type. Run number, location/address, and initial notes are optional. Select Save Fire / EMS Run. Recent runs appear below. An open run has a Close Run button; use it when the department considers the tracking record complete.")+
+      sec("Run fields",'<ul><li><b>Run Number:</b> department identifier, if used.</li><li><b>Call Type:</b> short description such as structure fire, EMS call, MVC, or rescue.</li><li><b>Location / Address:</b> incident location.</li><li><b>Initial Notes:</b> brief notes appropriate for this tracking system.</li></ul>')+
+      p("FD ON FIRE tracking records do not replace required official incident or patient-care documentation."))+
+    panel("Command Center",p("Use the Command Center as a department readiness overview across personnel, apparatus, training, and events. Review the cards and lists, and refresh or reopen the module for current data. It is not a replacement for dispatch or an incident command system."))+
+    panel("Apparatus & Apparatus Checks",sec("Apparatus",p("The fleet list shows unit name, apparatus type, vehicle number, service status, mileage, and notes. Authorized leadership can add a unit by completing those fields and saving. Use consistent unit names and numbers."))+
+      sec("Apparatus Checks",p("Use the inspection workflow to record the available vehicle/equipment checks and deficiencies. Notify the responsible officer according to department procedure. A digital checklist does not certify an apparatus as safe to operate.")))+
+    panel("Members & Firefighter Management",sec("Members",p("The Members area is the department roster and directory. Keep your own name, firefighter number, and phone number current in the dashboard Account panel."))+
+      sec("Firefighter Management",p("This is a restricted personnel-management area. If it is not visible or access is denied, ask the Fire Chief or designated administrator. Do not share access codes.")))+
+    panel("Training, Certifications & Personnel Development",sec("Training & Certifications",p("Maintain department training records and certification expiration information. Check names and dates carefully. The department is responsible for verifying credentials with the issuing authority."))+
+      sec("Personnel Development Center",p("Use this area for firefighter skills development, onboarding, and recruitment workflows. App records do not replace accredited training or practical competency evaluation."))+
+      sec("FD ON FIRE Quiz",p("The built-in quizzes provide Firefighter, EMR, and EMT study questions. They are training aids only—not certification, medical direction, or authorization to perform skills outside your training and scope. Follow current protocols and instructor guidance.")))+
+    panel("Messages, Announcements & Chat",sec("Department Messages",p("The dashboard Department Messages button opens reminders and important updates. Authorized leadership can publish a daily reminder and optionally set an expiration date."))+
+      sec("Announcements",p("Use Announcements for department-wide updates. Posting and management controls depend on department permissions."))+
+      sec("Department Chat",p("Use chat for routine member communication. Do not use it instead of dispatch, emergency radio traffic, or time-critical notification.")))+
+    panel("Department Photos & Event Calendar",sec("Department Photos",p("Share appropriate station, apparatus, training, and event pictures. Follow department privacy rules and obtain permission before posting identifiable people or sensitive scenes."))+
+      sec("Event Calendar",p("Open the calendar icon, select a date, and review events for that day. If event entry is available, enter the title, date, and time and save. Confirm the date before submitting.")))+
+    panel("EMS Select & Department Treasury",sec("EMS Select",p("Use EMS Select for department medical inventory and usage tracking. Record use accurately and report expired, damaged, or missing supplies to the responsible officer. Follow medication and clinical accountability procedures."))+
+      sec("Department Treasury",p("Treasury contains restricted department financial records and transaction information. Only authorized users should enter or change financial data. Retain official accounting records.")))+
+    panel("Reports, Fire Service News & Settings",sec("Reports",p("Review available department activity and data summaries. Check date ranges and filters before interpreting totals; reports are only as complete as the records entered."))+
+      sec("Fire Service News",p("The news page links to external national fire service news, wildfire information, and fire technology resources. Links open publisher websites; external content and availability are controlled by those publishers."))+
+      sec("Settings & Appearance",p("Use the gear for themes such as Midnight, Station Blue, Firehouse Red, Forest Green, Light, and neon themes. Choose OPEN ALL SETTINGS to reach the full Settings module. Review available alert and department preferences before changing them.")))+
+    panel("Chief’s Section, Organization Billing & Support",sec("Chief’s Section",p("This area contains restricted department administration tools. The department’s actual Chief should control leadership handover and member access."))+
+      sec("Organization Billing",p("This area is intended for regional organizations and subscription management. Only authorized billing administrators should make changes."))+
+      sec("Feedback & Support",p("Report a problem or suggest an improvement. Include the module name, what you tapped, what you expected, and the exact error message. Never include passwords or sensitive patient information.")))+
+    panel("Security & Good Operating Habits",'<ul><li>Use your own account and never share passwords or one-time codes.</li><li>Sign out on shared devices.</li><li>Enter only information approved for your department’s use of FD ON FIRE.</li><li>Do not enter protected patient information unless your department has confirmed the app and its configuration are approved for that purpose.</li><li>Use official dispatch, radio, incident command, medical direction, and reporting systems for their required purposes.</li><li>Report unexpected access, missing records, or suspected security issues promptly.</li></ul>')+
+    panel("Troubleshooting",sec("I cannot sign in",p("Check your email and password. Use Forgot Password if needed, and complete email confirmation if requested."))+
+      sec("A module is missing",p("Some areas are restricted by role or department permissions. Ask your Chief or department administrator to confirm your access."))+
+      sec("A save fails or a screen will not load",p("Check your internet connection, reopen the module, and try again. If the problem continues, send Feedback & Support with the module name and exact error text."))+
+      sec("Location sharing will not start",p("Allow browser location access and enable device location services. Try again where GPS reception is available. Updates may stop if the browser is closed, suspended, or loses location access.")))+
+    panel("Important Notice",p("This guide describes module names and workflows identified in the current application source. Features, labels, and permissions may evolve. Always follow department policy, applicable law, and official operating systems. Ask your department administrator when unsure.")
   );
 }
 
