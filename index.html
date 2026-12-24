@@ -1197,7 +1197,7 @@ async function loadCommandCenter(){
     db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
     db.from("department_members").select("user_id,role").eq("department_id",deptId()),
     db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
-    db.from("fd_response_status").select("status,updated_at").eq("department_id",deptId()).order("updated_at",{ascending:false}),
+    db.from("fd_response_status").select("user_id,status,updated_at").eq("department_id",deptId()).order("updated_at",{ascending:false}),
     db.from("fd_apparatus").select("id,unit_name,status").eq("department_id",deptId()).order("unit_name"),
     db.from("fd_apparatus_checks").select("apparatus_id,overall_status,created_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(250),
     db.from("fd_training_records").select("course_name,expires_on,user_id,created_at").eq("department_id",deptId()).not("expires_on","is",null).order("expires_on").limit(300),
