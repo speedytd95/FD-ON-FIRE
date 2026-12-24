@@ -467,7 +467,14 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 #ccWeeklyReportText{width:100%;margin-top:10px;min-height:180px;font-size:12px;line-height:1.45}
 .help-item summary{cursor:pointer;font-weight:800}
 .help-item .field{margin-top:10px}
-\n</style>
+\n
+
+/* Quick response and opt-in live location */
+.responding-launch{display:block;width:100%;margin:0 0 16px;padding:19px 16px;border:2px solid #53df8d;border-radius:16px;background:linear-gradient(135deg,#087b3d,#13a85a);color:#fff;font-size:20px;font-weight:900;letter-spacing:.6px;box-shadow:0 8px 24px #0005}
+.responding-launch small{display:block;margin-top:5px;font-size:11px;font-weight:600;letter-spacing:0;opacity:.9}
+.responding-launch.active{background:linear-gradient(135deg,#a45a08,#d18a18);border-color:#ffc45b}
+
+</style>
 
 </head>
 
@@ -650,6 +657,10 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
 <section id="dashboardScreen" class="hidden">
 
+  <button id="quickRespondButton" class="responding-launch" onclick="beginQuickResponse()">🟢 RESPONDING
+    <small>Tap once to mark EN ROUTE and share your location with authorized chiefs</small>
+  </button>
+
   <div class="hero">
 
     <div class="eyebrow">Department command center</div>
@@ -800,6 +811,9 @@ let currentUser=null;
 let currentDepartment=null;
 
 let currentModule="";
+let fdLocationWatchId=null;
+let fdLocationHeartbeat=null;
+let fdResponseState="available";
 
 function el(id){return document.getElementById(id)}
 
@@ -1051,6 +1065,7 @@ async function startApp(){
     el("newsToggle").classList.remove("hidden");
 
     currentDepartment=membership[0];
+    restoreQuickResponseState().catch(()=>{});
 
     // Enforce the department's owner-issued access expiry before opening the workspace.
     // Departments without an access row are grandfathered to avoid locking out existing users.
@@ -1226,6 +1241,15 @@ async function loadCommandCenter(){
   }).join(""):'<p class="small">No open maintenance requests. Report equipment issues below so they can be tracked.</p>';
   const maintenanceOptions='<option value="">Not tied to a specific apparatus</option>'+apparatusRows.map(a=>'<option value="'+a.id+'">'+escapeHTML(a.unit_name||"Apparatus")+'</option>').join("");
   const chiefControls=isChief();
+  let liveLocationHtml='';
+  if(chiefControls){
+    const {data:liveLocations,error:liveLocationError}=await db.from("fd_live_response_locations").select("user_id,latitude,longitude,accuracy_m,status,updated_at").eq("department_id",deptId()).order("updated_at",{ascending:false});
+    if(liveLocationError)throw liveLocationError;
+    const liveRows=liveLocations||[];const liveIds=liveRows.map(x=>x.user_id);let liveProfiles=[];
+    if(liveIds.length){const pr=await db.from("profiles").select("id,full_name").in("id",liveIds);if(pr.error)throw pr.error;liveProfiles=pr.data||[];}
+    const liveNames={};liveProfiles.forEach(p=>liveNames[p.id]=p.full_name||"Department Member");
+    liveLocationHtml=liveRows.length?liveRows.map(x=>'<div class="cc-item"><div><strong>'+escapeHTML(liveNames[x.user_id]||"Department Member")+' · '+escapeHTML(x.status.replace("_"," ").toUpperCase())+'</strong><small>Updated '+escapeHTML(dateText(x.updated_at))+' · accuracy approx. '+Math.round(x.accuracy_m||0)+' m</small></div><a class="pill good" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(x.latitude+','+x.longitude)+'">OPEN MAP</a></div>').join(""):'<p class="small">No firefighters are currently sharing a response location.</p>';
+  }
   const maintenanceAdmin=chiefControls?'<p class="small">Chief controls: update status and resolution notes from the maintenance queue below.</p>':'<p class="small">Department members can report issues. Chiefs manage assignment, status and resolution.</p>';
   const weeklyText='FD ON FIRE — WEEKLY CHIEF REPORT\nDepartment: '+(currentDepartment?.departments?.name||"Department")+'\nPeriod: '+weekAgo.toLocaleDateString()+' – '+now.toLocaleDateString()+'\nMembers: '+Number(members.count||0)+'\nIncidents entered: '+Number(weekRuns.count||0)+'\nOpen incidents: '+Number(openRuns.count||0)+'\nApparatus checks: '+Number(weekChecks.count||0)+'\nTraining records added: '+Number(weekTraining.count||0)+'\nUpcoming events (30 days): '+Number(weekEvents.count||0)+'\nOpen maintenance requests: '+activeMaintenance.length+'\nHigh/urgent maintenance requests: '+urgentMaintenance+'\nPersonnel response status entries: '+responseRows.length+'\nAvailable: '+available+' | Responding: '+responding+' | Unavailable: '+unavailable+'\n\nThis report summarizes records entered in FD ON FIRE and is not an official incident report or certification of operational readiness.';
   const maintenanceAdminHtml=chiefControls?maintenanceRows.slice(0,30).map(m=>{
@@ -1235,6 +1259,7 @@ async function loadCommandCenter(){
   const supportForm='<p class="small">Report a Command Center bug or data issue. This creates a ticket in FD ON FIRE Feedback &amp; Support and makes it visible in your separate Owner Control Center support inbox. Do not include patient information, passwords, or sensitive incident details.</p>'+selectField("ccProblemType","PROBLEM TYPE",'<option value="bug">Something is broken</option><option value="data">Incorrect or missing information</option><option value="access">Access or permission problem</option><option value="other">Other Command Center issue</option>')+inputField("ccProblemTitle","SHORT TITLE","Example: Apparatus readiness count is incorrect")+textArea("ccProblemDetails","WHAT HAPPENED?","Include the screen, what you expected, and what happened.")+'<button class="btn" onclick="submitCommandCenterProblem()">Send to FD ON FIRE Support</button><p id="ccProblemMessage" class="message"></p>';
   setModuleContent(
     modulePanel("Department Snapshot",'<div class="cc-grid"><div class="cc-stat"><b>'+Number(members.count||0)+'</b><span>DEPARTMENT MEMBERS</span></div><div class="cc-stat"><b class="'+(openRuns.count?"cc-warn":"cc-good")+'">'+Number(openRuns.count||0)+'</b><span>OPEN INCIDENTS</span></div><div class="cc-stat"><b>'+apparatusRows.length+'</b><span>APPARATUS LISTED</span></div><div class="cc-stat"><b>'+upcoming.length+'</b><span>UPCOMING EVENTS</span></div></div><button class="btn secondary cc-refresh" onclick="loadCommandCenter()">↻ Refresh Readiness</button>')+
+    (chiefControls?modulePanel("Live Response Location Tracker",'<p class="small">Only authorized chiefs can view these opt-in locations. Updates depend on the member\'s phone, browser permissions, connectivity, and background restrictions.</p>'+liveLocationHtml):'')+
     modulePanel("Personnel Response Status",'<div class="cc-grid"><div class="cc-stat"><b class="cc-good">'+available+'</b><span>AVAILABLE</span></div><div class="cc-stat"><b class="cc-warn">'+responding+'</b><span>RESPONDING</span></div><div class="cc-stat"><b class="cc-bad">'+unavailable+'</b><span>UNAVAILABLE</span></div><div class="cc-stat"><b>'+responseRows.length+'</b><span>STATUS ENTRIES</span></div></div><p class="small">These are member-posted response statuses, not a live dispatch or guaranteed staffing count.</p>')+
     modulePanel("Apparatus Readiness",'<div class="small" style="margin-bottom:10px">Recorded fleet status: '+apparatusStatusText+'</div><div class="cc-grid"><div class="cc-stat"><b class="'+(needsCheck?"cc-warn":"cc-good")+'">'+needsCheck+'</b><span>NO CHECK ON RECORD</span></div><div class="cc-stat"><b class="'+(attentionChecks?"cc-warn":"cc-good")+'">'+attentionChecks+'</b><span>CHECK NOT MARKED PASSED</span></div></div>'+readinessHtml)+
     modulePanel("Maintenance & Equipment Problems",'<div class="cc-grid"><div class="cc-stat"><b class="'+(activeMaintenance.length?"cc-warn":"cc-good")+'">'+activeMaintenance.length+'</b><span>OPEN REQUESTS</span></div><div class="cc-stat"><b class="'+(urgentMaintenance?"cc-bad":"cc-good")+'">'+urgentMaintenance+'</b><span>HIGH / URGENT</span></div></div>'+maintenanceAdmin+maintHtml+'<details class="help-item"><summary>Report an equipment or station problem</summary>'+inputField("ccMaintTitle","PROBLEM TITLE","Example: Engine 1 compartment latch damaged")+selectField("ccMaintApparatus","APPARATUS",maintenanceOptions)+selectField("ccMaintPriority","PRIORITY",'<option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="urgent">Urgent</option>')+textArea("ccMaintDescription","DESCRIPTION","Describe the issue, location, and any immediate precautions.")+'<button class="btn" onclick="createCommandMaintenance()">Submit Maintenance Request</button><p id="ccMaintMessage" class="message"></p></details>'+(chiefControls?'<h3>Chief Maintenance Queue</h3>'+(maintenanceAdminHtml||'<p class="small">No maintenance requests have been submitted.</p>'):'') )+
@@ -1955,6 +1980,64 @@ async function closeRun(id){
 
   }catch(error){showError(error);}
 
+}
+
+
+
+// QUICK RESPONSE: location is opt-in and shared only with department chiefs.
+function updateQuickRespondButton(){
+  const b=el("quickRespondButton");if(!b)return;
+  if(fdResponseState==="responding"){b.classList.add("active");b.innerHTML='🟠 EN ROUTE — LOCATION SHARING ON<small>Tap to mark ON SCENE</small>';}
+  else if(fdResponseState==="on_scene"){b.classList.add("active");b.innerHTML='🟠 ON SCENE — LOCATION SHARING ON<small>Tap to clear response and stop sharing</small>';}
+  else{b.classList.remove("active");b.innerHTML='🟢 RESPONDING<small>Tap once to mark EN ROUTE and share your location with authorized chiefs</small>';}
+}
+async function saveQuickResponseStatus(status){
+  const {error}=await db.from("fd_response_status").upsert({department_id:deptId(),user_id:currentUser.id,status,updated_at:new Date().toISOString()},{onConflict:"department_id,user_id"});
+  if(error)throw error;fdResponseState=status;updateQuickRespondButton();
+}
+async function publishQuickLocation(position){
+  if(!currentUser||!deptId()||!["responding","on_scene"].includes(fdResponseState))return;
+  const c=position.coords;
+  const {error}=await db.from("fd_live_response_locations").upsert({department_id:deptId(),user_id:currentUser.id,latitude:c.latitude,longitude:c.longitude,accuracy_m:c.accuracy,status:fdResponseState,updated_at:new Date().toISOString()},{onConflict:"department_id,user_id"});
+  if(error)console.warn("Location update could not be shared:",error.message);
+}
+function stopQuickLocationWatch(){
+  if(fdLocationWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(fdLocationWatchId);
+  fdLocationWatchId=null;if(fdLocationHeartbeat){clearInterval(fdLocationHeartbeat);fdLocationHeartbeat=null;}
+}
+function startQuickLocationWatch(){
+  if(!navigator.geolocation)throw new Error("This browser does not provide location services.");
+  stopQuickLocationWatch();
+  fdLocationWatchId=navigator.geolocation.watchPosition(publishQuickLocation,e=>{console.warn("Location permission/update:",e.message);}, {enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+  fdLocationHeartbeat=setInterval(()=>{if(document.visibilityState==="visible"&&navigator.geolocation&&["responding","on_scene"].includes(fdResponseState)){navigator.geolocation.getCurrentPosition(publishQuickLocation,()=>{}, {enableHighAccuracy:true,maximumAge:10000,timeout:15000});}},20000);
+}
+async function beginQuickResponse(){
+  if(!currentUser||!deptId())return;
+  try{
+    if(fdResponseState==="responding"){
+      await saveQuickResponseStatus("on_scene");
+      const {error}=await db.from("fd_live_response_locations").update({status:"on_scene",updated_at:new Date().toISOString()}).eq("department_id",deptId()).eq("user_id",currentUser.id);
+      if(error)throw error;alert("Marked ON SCENE. Location sharing remains active until you clear.");return;
+    }
+    if(fdResponseState==="on_scene"){
+      stopQuickLocationWatch();
+      const {error}=await db.from("fd_live_response_locations").delete().eq("department_id",deptId()).eq("user_id",currentUser.id);
+      if(error)throw error;
+      await saveQuickResponseStatus("available");alert("Response cleared. Location sharing stopped.");return;
+    }
+    if(!navigator.geolocation)throw new Error("Location services are not available in this browser.");
+    // Request permission with an initial location fix before marking the member en route.
+    navigator.geolocation.getCurrentPosition(async position=>{
+      try{await saveQuickResponseStatus("responding");await publishQuickLocation(position);startQuickLocationWatch();alert("You are marked EN ROUTE. Your location is shared with authorized department chiefs while this page can provide updates.");}
+      catch(e){alert("Could not start response: "+e.message);}
+    },e=>alert("Location permission is required to start tracked responding. Check Safari location permissions and try again. "+e.message),{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  }catch(e){alert("Could not update response: "+e.message);}
+}
+async function restoreQuickResponseState(){
+  if(!currentUser||!deptId())return;
+  const {data,error}=await db.from("fd_response_status").select("status").eq("department_id",deptId()).eq("user_id",currentUser.id).maybeSingle();
+  if(error)return;fdResponseState=["responding","on_scene"].includes(data?.status)?data.status:"available";updateQuickRespondButton();
+  if(["responding","on_scene"].includes(fdResponseState))startQuickLocationWatch();
 }
 
 // WHO IS RESPONDING
