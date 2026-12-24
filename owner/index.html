@@ -60,7 +60,7 @@ window.fdSupabaseReady.then(()=>{
 const SUPABASE_URL="https://pbhmvnqllaxowbodybkd.supabase.co";
 const SUPABASE_KEY="sb_publishable_7QPtyUC6fTqZE6ua2eMAiA_QuZQKvvF";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let owner=null, activeTab="overview", issues=[], departments=[], tickets=[], codes=[], sessions=[], audit=[], organizations=[], organizationLinks=[], organizationSubscriptions=[];
+let owner=null, activeTab="overview", issues=[], departments=[], tickets=[], codes=[], sessions=[], audit=[], organizations=[], organizationLinks=[], organizationSubscriptions=[], stripeEvents=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(id,msg,kind="error"){const n=$(id);if(n){n.textContent=msg;n.className=kind}}
@@ -101,7 +101,7 @@ async function verifyOwner(user){try{const {data,error}=await db.from("fd_owner_
 async function logout(){await db.auth.signOut();owner=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");$("password").value="";$("status").textContent="SECURE OWNER ACCESS"}
 async function boot(){const {data}=await db.auth.getSession();if(data.session)await verifyOwner(data.session.user)}
 async function loadAll(){
- const [d,t,c,i,s,a,o,od,os]=await Promise.all([
+ const [d,t,c,i,s,a,o,od,os,se]=await Promise.all([
   db.from("departments").select("id,name,created_at").order("created_at",{ascending:false}),
   db.from("fd_feedback").select("id,department_id,submitted_by,category,subject,details,status,admin_reply,created_at,updated_at").order("created_at",{ascending:false}).limit(100),
   db.from("fd_owner_access_codes").select("id,code_prefix,duration_days,max_redemptions,redemption_count,expires_at,revoked_at,created_at,note").order("created_at",{ascending:false}).limit(100),
@@ -110,10 +110,11 @@ async function loadAll(){
   db.from("fd_owner_audit_logs").select("id,actor_id,action,target_type,target_id,details,created_at").order("created_at",{ascending:false}).limit(100),
   db.from("fd_organizations").select("id,name,created_by,created_at").order("created_at",{ascending:false}),
   db.from("fd_organization_departments").select("id,organization_id,department_id,status,requested_at,approved_at").order("requested_at",{ascending:false}),
-  db.from("fd_organization_subscriptions").select("organization_id,plan_key,status,current_period_end,cancel_at_period_end,updated_at").order("updated_at",{ascending:false})
+  db.from("fd_organization_subscriptions").select("organization_id,plan_key,status,current_period_end,cancel_at_period_end,updated_at").order("updated_at",{ascending:false}),
+  db.from("fd_stripe_webhook_events").select("event_id,event_type,stripe_object_id,organization_id,processing_status,error_message,received_at,processed_at").order("received_at",{ascending:false}).limit(100)
  ]);
- if(d.error)throw d.error;if(t.error)throw t.error;if(c.error)throw c.error;if(i.error)throw i.error;if(s.error)throw s.error;if(a.error)throw a.error;if(o.error)throw o.error;if(od.error)throw od.error;if(os.error)throw os.error;
- departments=d.data||[];tickets=t.data||[];codes=c.data||[];issues=i.data||[];sessions=s.data||[];audit=a.data||[];organizations=o.data||[];organizationLinks=od.data||[];organizationSubscriptions=os.data||[];
+ if(d.error)throw d.error;if(t.error)throw t.error;if(c.error)throw c.error;if(i.error)throw i.error;if(s.error)throw s.error;if(a.error)throw a.error;if(o.error)throw o.error;if(od.error)throw od.error;if(os.error)throw os.error;if(se.error)throw se.error;
+ departments=d.data||[];tickets=t.data||[];codes=c.data||[];issues=i.data||[];sessions=s.data||[];audit=a.data||[];organizations=o.data||[];organizationLinks=od.data||[];organizationSubscriptions=os.data||[];stripeEvents=se.data||[];
 }
 async function logAction(action,type,id,details={}){await db.from("fd_owner_audit_logs").insert({actor_id:owner.id,action,target_type:type,target_id:id||null,details})}
 function tab(name){activeTab=name;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));const v=$("view");v.innerHTML="";if(name==="overview")overview(v);if(name==="departments")showDepartments(v);if(name==="billing")showBilling(v);if(name==="repair")repair(v);if(name==="tickets")showTickets(v);if(name==="codes")showCodes(v);if(name==="screen")screenSupport(v);if(name==="audit")showAudit(v)}
@@ -133,6 +134,9 @@ function showBilling(v){
  html+='</div><div class="panel"><h2>Department Connections</h2>';
  if(!organizationLinks.length)html+='<div class="empty">No department connections have been requested.</div>';
  organizationLinks.forEach(x=>{const d=departments.find(z=>z.id===x.department_id);html+='<div class="card"><div class="row"><b>'+esc(d?.name||"Department")+'</b><span class="tag '+(x.status==="active"?"good":"warn")+'">'+esc(x.status)+'</span></div><p class="muted">Organization: '+esc(names[x.organization_id]||"Unknown organization")+'</p></div>';});
+ html+='</div><div class="panel"><h2>Stripe Events & Payment Alerts</h2>';
+ if(!stripeEvents.length)html+='<div class="empty">No Stripe webhook events have been recorded yet.</div>';
+ stripeEvents.forEach(e=>{html+='<div class="card"><div class="row"><b>'+esc(e.event_type)+'</b><span class="tag '+(e.processing_status==="processed"?"good":e.processing_status==="risk_review"?"warn":"bad")+'">'+esc(e.processing_status)+'</span></div><p class="muted">'+new Date(e.received_at).toLocaleString()+' • '+esc(names[e.organization_id]||"Organization not resolved")+'</p>'+(e.error_message?'<p class="error">'+esc(e.error_message)+'</p>':'')+'</div>';});
  html+='</div><p class="muted">Subscription status is read from Supabase records. This screen does not independently verify payment settlement or webhook delivery. Manage payment changes in Stripe.</p>';
  v.innerHTML=html;
 }
