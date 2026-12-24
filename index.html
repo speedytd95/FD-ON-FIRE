@@ -1003,7 +1003,7 @@ async function startApp(){
 
   const {data:membership,error:memberError}=await db.from("department_members")
 
-    .select("department_id,role,chief_access,treasurer_access,departments(name)")
+    .select("department_id,role,chief_access,treasurer_access,departments(name,created_at)")
 
     .eq("user_id",currentUser.id);
 
@@ -1032,10 +1032,15 @@ async function startApp(){
       msg("expiredAccessMessage",departmentAccessError.message);
       return;
     }
-    if(departmentAccess?.expires_at && new Date(departmentAccess.expires_at).getTime()<=Date.now()){
+    const departmentCreatedAt=currentDepartment.departments?.created_at;
+    const requiresOwnerCode=departmentCreatedAt && new Date(departmentCreatedAt).getTime()>=Date.parse("2026-12-23T00:00:00Z");
+    const accessExpired=departmentAccess?.expires_at && new Date(departmentAccess.expires_at).getTime()<=Date.now();
+    if(accessExpired || (requiresOwnerCode && !departmentAccess)){
       show("accessExpiredScreen");
-      el("accessExpiredDepartment").textContent=(currentDepartment.departments?.name||"This department")+" access expired "+new Date(departmentAccess.expires_at).toLocaleDateString()+". Enter a new owner-issued code to restore access.";
-      el("topStatus").textContent="DEPARTMENT ACCESS EXPIRED";
+      el("accessExpiredDepartment").textContent=accessExpired
+        ? (currentDepartment.departments?.name||"This department")+" access expired "+new Date(departmentAccess.expires_at).toLocaleDateString()+". Enter a new owner-issued code to restore access."
+        : (currentDepartment.departments?.name||"This department")+" needs an owner-issued free-access code before the workspace can be opened.";
+      el("topStatus").textContent="DEPARTMENT ACCESS REQUIRED";
       el("calendarToggle").classList.add("hidden");
       el("newsToggle").classList.add("hidden");
       return;
@@ -1476,8 +1481,9 @@ async function showModule(name){
   const {data:liveAccess,error:liveAccessError}=await db.from("fd_department_access")
     .select("expires_at").eq("department_id",deptId()).maybeSingle();
   if(liveAccessError){msg("moduleMessage","Could not verify department access: "+liveAccessError.message);return;}
-  if(liveAccess?.expires_at && new Date(liveAccess.expires_at).getTime()<=Date.now()){
-    el("accessExpiredDepartment").textContent=(currentDepartment.departments?.name||"This department")+" access has expired. Enter a new owner-issued code to restore access.";
+  const requiresOwnerCode=currentDepartment.departments?.created_at && new Date(currentDepartment.departments.created_at).getTime()>=Date.parse("2026-12-23T00:00:00Z");
+  if((liveAccess?.expires_at && new Date(liveAccess.expires_at).getTime()<=Date.now()) || (requiresOwnerCode && !liveAccess)){
+    el("accessExpiredDepartment").textContent=(currentDepartment.departments?.name||"This department")+" needs a valid owner-issued access code. Enter one below to restore access.";
     show("accessExpiredScreen");
     return;
   }
