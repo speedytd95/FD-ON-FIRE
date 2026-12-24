@@ -677,6 +677,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Department Treasury')"><span class="tileicon"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="12" rx="15" ry="6"/><path d="M9 12v24c0 4 30 4 30 0V12M9 20c0 5 30 5 30 0M9 28c0 5 30 5 30 0M24 17v17M20 22h8"/></svg></span><span><strong>Department Treasury</strong><small>Restricted financial records</small></span></button>
 
+    <button class="tile" onclick="showModule('Organization Billing')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M6 18h36v23H6zM10 18V9h28v9M6 26h36M15 33h8M29 33h5"/></svg></span><span><strong>Organization Billing</strong><small>Connect departments and manage regional subscriptions</small></span></button>
+
     <button id="firefighterManagementTile" class="tile hidden" onclick="showModule('Firefighter Management')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="13" r="6"/><path d="M12 39c0-8 5-13 12-13s12 5 12 13zM34 10h9M38.5 5.5v9"/></svg></span><span><strong>Firefighter Management</strong><small>Authorized personnel management</small></span></button>
 
 
@@ -1537,6 +1539,7 @@ async function showModule(name){
     "Firefighter Management":"Restricted personnel management center",
     "Feedback & Support":"Send feedback, review reports, and find troubleshooting help",
     "Settings":"Personal dashboard, department rules, and alert preferences",
+    "Organization Billing":"Regional organizations, connected departments, and subscriptions",
 
 
   };
@@ -1564,6 +1567,7 @@ async function showModule(name){
     else if(name==="Fire Service News")loadFireServiceNews();
     else if(name==="Department Chat")await loadDepartmentChat();
     else if(name==="Settings")await loadFDSettings();
+    else if(name==="Organization Billing")await loadOrganizationBilling();
 
     else if(name==="Apparatus")await loadApparatus();
 
@@ -3106,6 +3110,130 @@ async function saveMyProfile(){
 }
 
 // LOGOUT AND RECOVERY
+
+
+async function loadOrganizationBilling(){
+  const {data:memberships,error}=await db.from("fd_organization_members")
+    .select("organization_id,role").eq("user_id",currentUser.id);
+  if(error)throw error;
+  const orgIds=(memberships||[]).map(x=>x.organization_id);
+  let orgs=[];
+  if(orgIds.length){
+    const result=await db.from("fd_organizations").select("id,name").in("id",orgIds).order("created_at");
+    if(result.error)throw result.error;
+    orgs=result.data||[];
+  }
+  let html='<p class="small">One subscription covers the combined firefighter count across every department connected to the organization. Department records remain separate. A department Chief or Assistant Chief must approve each connection.</p>';
+  html+=modulePanel("Create a Regional Organization",
+    '<p class="small">Create the organization first. Then request to connect departments where you already have a member account.</p>'+
+    '<div class="field"><label>ORGANIZATION NAME</label><input id="fdOrgName" placeholder="Example: Southern Indiana Fire Region"></div>'+
+    '<button class="btn" onclick="createFDOrganization()">Create Organization</button>'+
+    '<p id="fdOrgCreateMessage" class="message"></p>');
+  if(orgs.length){
+    for(const org of orgs){
+      const role=(memberships||[]).find(x=>x.organization_id===org.id)?.role||"member";
+      const {data:links,error:linkError}=await db.from("fd_organization_departments")
+        .select("id,department_id,status").eq("organization_id",org.id);
+      if(linkError)throw linkError;
+      const activeIds=(links||[]).filter(x=>x.status==="active").map(x=>x.department_id);
+      let deptNames={};
+      if((links||[]).length){
+        const ids=(links||[]).map(x=>x.department_id);
+        const d=await db.from("departments").select("id,name").in("id",ids);
+        if(d.error)throw d.error;
+        (d.data||[]).forEach(x=>deptNames[x.id]=x.name);
+      }
+      let firefighterCount=0;
+      if(activeIds.length){
+        const m=await db.from("department_members").select("user_id").in("department_id",activeIds);
+        if(m.error)throw m.error;
+        firefighterCount=new Set((m.data||[]).map(x=>x.user_id)).size;
+      }
+      const {data:sub,error:subError}=await db.from("fd_organization_subscriptions")
+        .select("status,current_period_end,cancel_at_period_end").eq("organization_id",org.id).maybeSingle();
+      if(subError)throw subError;
+      const list=(links||[]).map(x=>'<div class="record"><div class="rowline"><b>'+escapeHTML(deptNames[x.department_id]||"Department")+'</b><span class="pill '+(x.status==="active"?"good":"")+'">'+escapeHTML(x.status.toUpperCase())+'</span></div></div>').join("")||'<p class="small">No departments connected yet.</p>';
+      const subStatus=sub?escapeHTML(sub.status.toUpperCase())+(sub.current_period_end?' · renews/ends '+escapeHTML(new Date(sub.current_period_end).toLocaleDateString()):""):"No paid subscription yet";
+      html+=modulePanel(escapeHTML(org.name),
+        '<p class="small">Your role: <b>'+escapeHTML(role)+'</b></p>'+
+        '<div class="quickstats"><div class="stat"><b>'+activeIds.length+'</b><span>CONNECTED DEPARTMENTS</span></div><div class="stat"><b>'+firefighterCount+'</b><span>COMBINED FIREFIGHTERS</span></div><div class="stat"><b>'+subStatus+'</b><span>SUBSCRIPTION STATUS</span></div></div>'+
+        '<h3>Department Connections</h3>'+list+
+        '<button class="btn secondary" onclick="requestFDDepartmentLink(\''+org.id+'\')">Request Connection for My Current Department</button>'+
+        '<p class="small">Only a Chief or Assistant Chief of the department can approve a pending connection.</p>'+
+        '<h3>Organization Subscription</h3>'+
+        '<p class="small">1–15 firefighters: $29/month or $290/year · 16–40: $49/month or $490/year · 41+: $79/month or $790/year.</p>'+
+        '<button class="btn" onclick="startFDBillingCheckout(\''+org.id+'\',\'month\')">Subscribe Monthly</button>'+
+        '<button class="btn secondary" onclick="startFDBillingCheckout(\''+org.id+'\',\'year\')">Subscribe Annually</button>'+
+        (sub?'<button class="btn ghost" onclick="openFDBillingPortal(\''+org.id+'\')">Manage Billing / Cancel Subscription</button>':"")+
+        '<p class="small">Checkout calculates the price tier from the distinct firefighter accounts in all approved connected departments. Tax is not enabled at checkout until tax registrations are confirmed.</p>');
+    }
+  }else{
+    html+=modulePanel("Your Organization",
+      '<p class="small">You have not created a regional organization yet. Create one above to begin connecting departments and setting up a combined subscription.</p>');
+  }
+
+  const pending=await db.from("fd_organization_departments")
+    .select("id,organization_id,status").eq("department_id",deptId()).eq("status","pending");
+  if(pending.error)throw pending.error;
+  if(pending.data?.length){
+    const orgList=await db.from("fd_organizations").select("id,name").in("id",pending.data.map(x=>x.organization_id));
+    if(orgList.error)throw orgList.error;
+    const names={};(orgList.data||[]).forEach(x=>names[x.id]=x.name);
+    let approvals='<p class="small">These organizations have requested to connect this department. Approval is limited to department Chiefs and Assistant Chiefs.</p>';
+    for(const link of pending.data){
+      approvals+='<div class="record"><b>'+escapeHTML(names[link.organization_id]||"Regional organization")+'</b>'+
+        (isChief()?'<button class="btn" onclick="approveFDDepartmentLink(\''+link.id+'\')">Approve Department Connection</button>':'<p class="small">Waiting for department leadership approval.</p>')+'</div>';
+    }
+    html+=modulePanel("Pending Department Connection Requests",approvals);
+  }
+  setModuleContent(html);
+}
+
+async function createFDOrganization(){
+  const name=el("fdOrgName")?.value.trim();
+  if(!name)return msg("fdOrgCreateMessage","Enter an organization name.");
+  const {data,error}=await db.rpc("fd_create_organization",{p_name:name});
+  if(error)return msg("fdOrgCreateMessage",error.message);
+  msg("fdOrgCreateMessage","Organization created. You can now request department connections.","success");
+  await loadOrganizationBilling();
+}
+
+async function requestFDDepartmentLink(organizationId){
+  if(!confirm("Request to connect your current department to this regional organization? The department Chief or Assistant Chief must approve."))return;
+  const {error}=await db.from("fd_organization_departments").upsert({
+    organization_id:organizationId,department_id:deptId(),requested_by:currentUser.id,status:"pending"
+  },{onConflict:"organization_id,department_id"});
+  if(error){msg("moduleMessage",error.message);return;}
+  await loadOrganizationBilling();
+}
+
+async function approveFDDepartmentLink(linkId){
+  if(!isChief())return msg("moduleMessage","Only the department Chief or Assistant Chief can approve this connection.");
+  if(!confirm("Approve this department's connection to the regional organization? Its records remain separate."))return;
+  const {error}=await db.from("fd_organization_departments").update({
+    status:"active",approved_by:currentUser.id,approved_at:new Date().toISOString()
+  }).eq("id",linkId).eq("department_id",deptId()).eq("status","pending");
+  if(error){msg("moduleMessage",error.message);return;}
+  await loadOrganizationBilling();
+}
+
+async function startFDBillingCheckout(organizationId,interval){
+  try{
+    const {data,error}=await db.functions.invoke("fd-billing",{body:{action:"checkout",organization_id:organizationId,interval}});
+    if(error)throw error;
+    if(!data?.url)throw new Error(data?.error||"Stripe did not return a Checkout link.");
+    location.href=data.url;
+  }catch(error){msg("moduleMessage",error.message||"Could not open Stripe Checkout.");}
+}
+
+async function openFDBillingPortal(organizationId){
+  try{
+    const {data,error}=await db.functions.invoke("fd-billing",{body:{action:"portal",organization_id:organizationId}});
+    if(error)throw error;
+    if(!data?.url)throw new Error(data?.error||"Stripe did not return a billing portal link.");
+    location.href=data.url;
+  }catch(error){msg("moduleMessage",error.message||"Could not open the billing portal.");}
+}
 
 async function logout(){
 
