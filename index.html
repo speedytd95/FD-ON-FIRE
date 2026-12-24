@@ -3007,6 +3007,7 @@ async function saveMyProfile(){
 
 async function logout(){
 
+  if(academyPracticeRunning)await pauseAcademyPracticeTimer();
   await db.auth.signOut();
 
   currentUser=null;currentDepartment=null;
