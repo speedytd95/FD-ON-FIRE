@@ -1202,7 +1202,7 @@ async function loadCommandCenter(){
     db.from("fd_apparatus_checks").select("apparatus_id,overall_status,created_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(250),
     db.from("fd_training_records").select("course_name,expires_on,user_id,created_at").eq("department_id",deptId()).not("expires_on","is",null).order("expires_on").limit(300),
     db.from("fd_department_events").select("title,event_date,event_time").eq("department_id",deptId()).gte("event_date",today).order("event_date").order("event_time").limit(12),
-    db.from("fd_maintenance_requests").select("id,title,description,priority,status,apparatus_id,reported_by,assigned_to,resolution_notes,created_at,updated_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(100),
+    db.from("fd_maintenance_requests").select("id,title,description,priority,status,apparatus_id,reported_by,assigned_to,due_at,resolution_notes,created_at,updated_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(100),
     db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
     db.from("fd_apparatus_checks").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
     db.from("fd_training_records").select("id",{count:"exact",head:true}).eq("department_id",deptId()).gte("created_at",weekStart),
