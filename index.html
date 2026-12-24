@@ -3514,7 +3514,7 @@ async function loadRegionalOperations(){
   const myName=profileResult.data?.full_name||currentUser.user_metadata?.full_name||currentUser.email||"Department member";
   const myDept=deptResult.data?.name||"Department";
   const defaultUnit=memberResult.data?.firefighter_number||"";
-  let html='<p class="small">Shared regional dispatch is limited to departments approved by their Chief or Assistant Chief. Each response displays the member name, department and unit number. Your normal department incident records remain separate.</p>';
+  let html='<p class="small">Shared regional dispatch is limited to departments approved by their Chief or Assistant Chief. Each response displays the member name, department and unit number. Your normal department incident records remain separate.</p><button class="btn secondary" onclick="loadRegionalOperations()">Refresh Regional Board</button>';
   if(currentActive.length){
     const options=currentActive.map(x=>'<option value="'+x.organization_id+'">'+escapeHTML(names[x.organization_id]||"Regional organization")+'</option>').join("");
     html+=modulePanel("Create Shared Incident",
