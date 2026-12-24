@@ -60,7 +60,7 @@ window.fdSupabaseReady.then(()=>{
 const SUPABASE_URL="https://pbhmvnqllaxowbodybkd.supabase.co";
 const SUPABASE_KEY="sb_publishable_7QPtyUC6fTqZE6ua2eMAiA_QuZQKvvF";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let owner=null, activeTab="overview", issues=[], departments=[], tickets=[], codes=[], sessions=[], audit=[], organizations=[], organizationLinks=[], organizationSubscriptions=[], stripeEvents=[];
+let owner=null, activeTab="overview", issues=[], departments=[], tickets=[], codes=[], sessions=[], audit=[], organizations=[], organizationLinks=[], organizationSubscriptions=[], stripeEvents=[], departmentAccess=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function say(id,msg,kind="error"){const n=$(id);if(n){n.textContent=msg;n.className=kind}}
@@ -101,7 +101,7 @@ async function verifyOwner(user){try{const {data,error}=await db.from("fd_owner_
 async function logout(){await db.auth.signOut();owner=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");$("password").value="";$("status").textContent="SECURE OWNER ACCESS"}
 async function boot(){const {data}=await db.auth.getSession();if(data.session)await verifyOwner(data.session.user)}
 async function loadAll(){
- const [d,t,c,i,s,a,o,od,os,se]=await Promise.all([
+ const [d,t,c,i,s,a,o,od,os,se,da]=await Promise.all([
   db.from("departments").select("id,name,created_at").order("created_at",{ascending:false}),
   db.from("fd_feedback").select("id,department_id,submitted_by,category,subject,details,status,admin_reply,created_at,updated_at").order("created_at",{ascending:false}).limit(100),
   db.from("fd_owner_access_codes").select("id,code_prefix,duration_days,max_redemptions,redemption_count,expires_at,revoked_at,created_at,note").order("created_at",{ascending:false}).limit(100),
@@ -111,34 +111,40 @@ async function loadAll(){
   db.from("fd_organizations").select("id,name,created_by,created_at").order("created_at",{ascending:false}),
   db.from("fd_organization_departments").select("id,organization_id,department_id,status,requested_at,approved_at").order("requested_at",{ascending:false}),
   db.from("fd_organization_subscriptions").select("organization_id,plan_key,status,current_period_end,cancel_at_period_end,updated_at").order("updated_at",{ascending:false}),
-  db.from("fd_stripe_webhook_events").select("event_id,event_type,stripe_object_id,organization_id,processing_status,error_message,received_at,processed_at").order("received_at",{ascending:false}).limit(100)
+  db.from("fd_stripe_webhook_events").select("event_id,event_type,stripe_object_id,organization_id,processing_status,error_message,received_at,processed_at").order("received_at",{ascending:false}).limit(100),
+  db.from("fd_department_access").select("department_id,expires_at,access_source,updated_at")
  ]);
- if(d.error)throw d.error;if(t.error)throw t.error;if(c.error)throw c.error;if(i.error)throw i.error;if(s.error)throw s.error;if(a.error)throw a.error;if(o.error)throw o.error;if(od.error)throw od.error;if(os.error)throw os.error;if(se.error)throw se.error;
- departments=d.data||[];tickets=t.data||[];codes=c.data||[];issues=i.data||[];sessions=s.data||[];audit=a.data||[];organizations=o.data||[];organizationLinks=od.data||[];organizationSubscriptions=os.data||[];stripeEvents=se.data||[];
+ if(d.error)throw d.error;if(t.error)throw t.error;if(c.error)throw c.error;if(i.error)throw i.error;if(s.error)throw s.error;if(a.error)throw a.error;if(o.error)throw o.error;if(od.error)throw od.error;if(os.error)throw os.error;if(se.error)throw se.error;if(da.error)throw da.error;
+ departments=d.data||[];tickets=t.data||[];codes=c.data||[];issues=i.data||[];sessions=s.data||[];audit=a.data||[];organizations=o.data||[];organizationLinks=od.data||[];organizationSubscriptions=os.data||[];stripeEvents=se.data||[];departmentAccess=da.data||[];
 }
 async function logAction(action,type,id,details={}){await db.from("fd_owner_audit_logs").insert({actor_id:owner.id,action,target_type:type,target_id:id||null,details})}
 function tab(name){activeTab=name;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));const v=$("view");v.innerHTML="";if(name==="overview")overview(v);if(name==="departments")showDepartments(v);if(name==="billing")showBilling(v);if(name==="repair")repair(v);if(name==="tickets")showTickets(v);if(name==="codes")showCodes(v);if(name==="screen")screenSupport(v);if(name==="audit")showAudit(v)}
 function overview(v){const open=tickets.filter(t=>!["fixed","closed"].includes(t.status)).length,live=sessions.filter(s=>["requested","consented","active"].includes(s.status)).length;v.innerHTML=`<div class="panel"><h2>System Overview</h2><p class="muted">A quick look at the information currently connected to the control center.</p><div class="stats"><div class="stat"><b>${departments.length}</b><span>Departments</span></div><div class="stat"><b>${open}</b><span>Open support items</span></div><div class="stat"><b>${codes.filter(c=>!c.revoked_at).length}</b><span>Active code records</span></div><div class="stat"><b>${live}</b><span>Screen support requests</span></div></div></div><div class="two"><div class="panel"><h2>Quick Actions</h2><button class="btn" style="width:100%;margin:4px 0" onclick="tab('codes')">Generate a 30-day or 1-year code</button><button class="btn secondary" style="width:100%;margin:4px 0" onclick="tab('tickets')">Review department problems</button><button class="btn secondary" style="width:100%;margin:4px 0" onclick="tab('repair')">Open repair instructions</button></div><div class="panel"><h2>System Connection Check</h2><p class="muted">The owner portal successfully read the departments, feedback, access-code, repair-library and support-session records.</p><span class="tag good">DATABASE CONNECTION OK</span><p class="muted">This is a connection check, not a complete uptime monitor. Cloudflare, Auth, Storage and Realtime need their own monitoring integrations before they can be reported as healthy.</p></div></div>`}
-function showDepartments(v){v.innerHTML='<div class="panel"><h2>Department Manager</h2><p class="muted">Departments currently registered in FD ON FIRE. Department records are read-only here for now; membership and account recovery tools will be added after the owner workflow is validated.</p><input id="deptSearch" placeholder="Search departments..." oninput="filterDepartments()"><div id="deptList"></div></div>';filterDepartments()}
-function filterDepartments(){const q=($("deptSearch")?.value||"").toLowerCase();$("deptList").innerHTML=departments.filter(d=>d.name.toLowerCase().includes(q)).map(d=>'<div class="card"><div class="row"><b>'+esc(d.name)+'</b><span class="tag">DEPARTMENT</span></div><p class="muted">Created '+new Date(d.created_at).toLocaleDateString()+'</p><p class="muted">ID: '+esc(d.id)+'</p></div>').join("")||'<div class="empty">No departments match that search.</div>'}
-function showBilling(v){
- const names={};organizations.forEach(o=>names[o.id]=o.name);
- const subs={};organizationSubscriptions.forEach(s=>subs[s.organization_id]=s);
- const active=organizationSubscriptions.filter(s=>["active","trialing"].includes((s.status||"").toLowerCase())).length;
- const approved=organizationLinks.filter(x=>x.status==="active").length;
- const pending=organizationLinks.filter(x=>x.status==="pending").length;
- let html='<div class="panel"><h2>Regional Billing Overview</h2><p class="muted">Read-only platform view of organizations, subscriptions and department connections.</p><div class="stats"><div class="stat"><b>'+organizations.length+'</b><span>Organizations</span></div><div class="stat"><b>'+active+'</b><span>Active subscriptions</span></div><div class="stat"><b>'+approved+'</b><span>Approved department links</span></div><div class="stat"><b>'+pending+'</b><span>Pending connections</span></div></div></div>';
- html+='<div class="panel"><h2>Organizations & Subscriptions</h2>';
- if(!organizations.length)html+='<div class="empty">No regional organizations have been created yet.</div>';
- organizations.forEach(o=>{const s=subs[o.id],links=organizationLinks.filter(x=>x.organization_id===o.id);html+='<div class="card"><div class="row"><b>'+esc(o.name)+'</b><span class="tag '+(["active","trialing"].includes((s?.status||"").toLowerCase())?"good":"warn")+'">'+esc(s?.status||"No subscription")+'</span></div><p class="muted">Plan: '+esc(s?.plan_key||"Not assigned")+' • Connected departments: '+links.filter(x=>x.status==="active").length+' • Pending: '+links.filter(x=>x.status==="pending").length+'</p><p class="muted">Period ends: '+(s?.current_period_end?new Date(s.current_period_end).toLocaleDateString():"—")+(s?.cancel_at_period_end?" • Cancels at period end":"")+'</p></div>';});
- html+='</div><div class="panel"><h2>Department Connections</h2>';
- if(!organizationLinks.length)html+='<div class="empty">No department connections have been requested.</div>';
- organizationLinks.forEach(x=>{const d=departments.find(z=>z.id===x.department_id);html+='<div class="card"><div class="row"><b>'+esc(d?.name||"Department")+'</b><span class="tag '+(x.status==="active"?"good":"warn")+'">'+esc(x.status)+'</span></div><p class="muted">Organization: '+esc(names[x.organization_id]||"Unknown organization")+'</p></div>';});
- html+='</div><div class="panel"><h2>Stripe Events & Payment Alerts</h2>';
- if(!stripeEvents.length)html+='<div class="empty">No Stripe webhook events have been recorded yet.</div>';
- stripeEvents.forEach(e=>{html+='<div class="card"><div class="row"><b>'+esc(e.event_type)+'</b><span class="tag '+(e.processing_status==="processed"?"good":e.processing_status==="risk_review"?"warn":"bad")+'">'+esc(e.processing_status)+'</span></div><p class="muted">'+new Date(e.received_at).toLocaleString()+' • '+esc(names[e.organization_id]||"Organization not resolved")+'</p>'+(e.error_message?'<p class="error">'+esc(e.error_message)+'</p>':'')+'</div>';});
- html+='</div><p class="muted">Subscription status is read from Supabase records. This screen does not independently verify payment settlement or webhook delivery. Manage payment changes in Stripe.</p>';
- v.innerHTML=html;
+function showDepartments(v){v.innerHTML='<div class="panel"><h2>Department Manager</h2><p class="muted">Review department access and issue or suspend access. Every change is recorded in the owner audit history.</p><input id="deptSearch" placeholder="Search departments..." oninput="filterDepartments()"><div id="deptList"></div></div>';filterDepartments()}
+function filterDepartments(){
+ const q=($("deptSearch")?.value||"").toLowerCase();
+ $("deptList").innerHTML=departments.filter(d=>d.name.toLowerCase().includes(q)).map(d=>{
+  const access=departmentAccess.find(x=>x.department_id===d.id);
+  const legacy=!access&&new Date(d.created_at)<new Date("2026-12-23T00:00:00Z");
+  const active=access?new Date(access.expires_at)>new Date():legacy;
+  const expiry=access?.expires_at?new Date(access.expires_at).toLocaleDateString():(legacy?"Legacy access":"No active access record");
+  const actions=active
+   ?'<button class="btn danger small" onclick="setDepartmentAccess(\''+d.id+'\',\'suspend\')">Suspend Access</button>'
+   :'<button class="btn small" onclick="setDepartmentAccess(\''+d.id+'\',\'30\')">Grant 30 Days</button> <button class="btn secondary small" onclick="setDepartmentAccess(\''+d.id+'\',\'365\')">Grant 1 Year</button>';
+  return '<div class="card"><div class="row"><b>'+esc(d.name)+'</b><span class="tag '+(active?'good':'bad')+'">'+(active?'ACCESS ACTIVE':'ACCESS SUSPENDED')+'</span></div><p class="muted">Created '+new Date(d.created_at).toLocaleDateString()+' • Expires: '+esc(expiry)+'</p><p class="muted">ID: '+esc(d.id)+'</p>'+actions+'</div>';
+ }).join("")||'<div class="empty">No departments match that search.</div>';
+}
+async function setDepartmentAccess(id,action){
+ const d=departments.find(x=>x.id===id);if(!d)return;
+ const suspend=action==="suspend";
+ const question=suspend?"Suspend access for "+d.name+"? Members will lose access to department data.":"Grant "+action+" days of access to "+d.name+"?";
+ if(!confirm(question))return;
+ const now=new Date();
+ const expires=suspend?now.toISOString():new Date(now.getTime()+Number(action)*86400000).toISOString();
+ const {error}=await db.from("fd_department_access").upsert({department_id:id,expires_at:expires,access_source:"owner_admin",updated_at:now.toISOString()},{onConflict:"department_id"});
+ if(error)return alert("Could not update department access: "+error.message);
+ await logAction(suspend?"suspended_department_access":"granted_department_access","departments",id,{expires_at:expires,access_source:"owner_admin"});
+ await loadAll();tab("departments");
 }
 function repair(v){v.innerHTML='<div class="panel"><h2>Repair Center</h2><p class="muted">Search by symptom, feature or error. Each guide gives a safe first troubleshooting path. Critical security problems should be treated as incidents, not routine repairs.</p><input id="issueSearch" placeholder="Search: login, run save, photo upload, quiz timer..." oninput="filterIssues()"><div id="issueList"></div></div>';filterIssues()}
 function filterIssues(){const q=($("issueSearch")?.value||"").toLowerCase();$("issueList").innerHTML=issues.filter(i=>(i.title+" "+i.category+" "+i.symptoms+" "+i.likely_cause).toLowerCase().includes(q)).map(i=>'<details class="card"><summary><div class="row"><b>'+esc(i.title)+'</b><span class="tag '+(i.severity==="critical"?"bad":i.severity==="high"?"warn":"")+'">'+esc(i.severity.toUpperCase())+'</span></div><div class="muted">'+esc(i.category)+' • '+esc(i.symptoms)+'</div></summary><p class="muted"><b>Likely cause:</b> '+esc(i.likely_cause)+'</p><ol class="steps">'+(Array.isArray(i.fix_steps)?i.fix_steps:[]).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol></details>').join("")||'<div class="empty">No repair guides found.</div>'}
@@ -154,7 +160,7 @@ function screenSupport(v){v.innerHTML='<div class="panel"><h2>Screen Support & C
 function renderSessions(){$("sessionList").innerHTML=sessions.map(s=>'<div class="card"><div class="row"><b>Support request</b><span class="tag">'+esc(s.status)+'</span></div><p class="muted">Method: '+esc(s.share_method)+' • '+new Date(s.created_at).toLocaleString()+'</p><p class="muted">Department: '+esc(departments.find(d=>d.id===s.department_id)?.name||s.department_id||"Not specified")+'</p><p class="muted">'+esc(s.notes||"No notes")+'</p></div>').join("")||'<div class="empty">No consent-based support requests have been submitted yet.</div>'}
 function showAudit(v){v.innerHTML='<div class="panel"><h2>Administrative Audit History</h2><p class="muted">Records of changes made through this owner portal.</p><div id="auditList"></div></div>';$("auditList").innerHTML=audit.map(a=>'<div class="card"><b>'+esc(a.action)+'</b><p class="muted">'+new Date(a.created_at).toLocaleString()+' • '+esc(a.target_type||"system")+'</p><p class="muted">'+esc(JSON.stringify(a.details||{}))+'</p></div>').join("")||'<div class="empty">No owner actions recorded yet.</div>'}
 // Inline HTML buttons use global handlers; expose functions from the SDK-ready scope.
-Object.assign(window,{login,forgotPassword,saveNewPassword,logout,tab,filterDepartments,filterIssues,filterTickets,saveTicket,generateCode,copyCode,revokeCode});
+Object.assign(window,{login,forgotPassword,saveNewPassword,logout,tab,filterDepartments,setDepartmentAccess,filterIssues,filterTickets,saveTicket,generateCode,copyCode,revokeCode});
 if("serviceWorker" in navigator){navigator.serviceWorker.register("/owner/sw.js",{scope:"/owner/"}).catch(()=>{});}
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){owner=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden")}});boot().catch(e=>say("authMsg",e.message));
 }).catch(error=>{const n=document.getElementById("authMsg");if(n)n.textContent=error.message||String(error);});
