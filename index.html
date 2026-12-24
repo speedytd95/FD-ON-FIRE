@@ -441,6 +441,24 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 @keyframes fdFlameDance{from{transform:skewX(-3deg) scaleY(.96)}to{transform:skewX(3deg) scaleY(1.06)}}
 @keyframes fdWelcomeGlow{0%,100%{text-shadow:0 0 5px #ff3030}50%{text-shadow:0 0 18px #ff3030,0 0 32px #ff303077}}
 
+
+/* FD ON FIRE Command Center */
+.command-center-launch{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0 22px;padding:18px 20px;border:1.5px solid #ef343d;border-radius:18px;background:radial-gradient(ellipse at 90% 10%,#e3262e55,transparent 48%),linear-gradient(120deg,#202a34,#090d12);color:#fff;text-align:left;box-shadow:0 10px 28px #0008,inset 0 1px 0 #ffffff18}
+.command-center-launch strong{display:block;font-size:18px;font-weight:950;letter-spacing:.5px}
+.command-center-launch small{display:block;color:#d1d8df;font-size:12px;margin-top:5px;line-height:1.35}
+.command-center-launch .cc-icon{font-size:34px;color:#ff656d;text-shadow:0 0 14px #e3262e}
+.cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.cc-stat{background:#0e151c;border:1px solid #354451;border-radius:14px;padding:13px;min-width:0}
+.cc-stat b{display:block;font-size:25px;line-height:1.1;margin-bottom:5px}
+.cc-stat span{display:block;color:#aeb9c4;font-size:10px;font-weight:800;letter-spacing:.5px}
+.cc-good{color:#8ee0a4}.cc-warn{color:#ffd477}.cc-bad{color:#ff9297}
+.cc-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #303d49}
+.cc-item:last-child{border-bottom:0}
+.cc-item strong{font-size:13px;display:block}
+.cc-item small{display:block;color:#a8b3bf;font-size:11px;margin-top:4px}
+.cc-refresh{width:auto;padding:9px 13px;margin:0}
+@media(min-width:650px){.cc-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 </style>
 
 </head>
@@ -645,6 +663,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
     </div>
 
   </div>
+
+  <button class="command-center-launch" onclick="showModule('Command Center')"><span><strong>FD ON FIRE COMMAND CENTER</strong><small>Department readiness at a glance · personnel · apparatus · training · events</small></span><span class="cc-icon">⌁</span></button>
 
   <div class="sectionhead"><h2>Department Operations</h2><span>SELECT A MODULE</span></div>
 
@@ -1140,6 +1160,60 @@ async function redeemDepartmentJoinCode(){
   }
 }
 
+
+/* FD ON FIRE COMMAND CENTER — read-only readiness overview */
+async function loadCommandCenter(){
+  const now=new Date();
+  const localToday=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const horizon=new Date(now);horizon.setDate(horizon.getDate()+30);
+  const localHorizon=new Date(horizon.getTime()-horizon.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const [members,openRuns,response,apparatus,checks,training,events]=await Promise.all([
+    db.from("department_members").select("id",{count:"exact",head:true}).eq("department_id",deptId()),
+    db.from("fd_incidents").select("id",{count:"exact",head:true}).eq("department_id",deptId()).eq("status","open"),
+    db.from("fd_response_status").select("status,updated_at").eq("department_id",deptId()).order("updated_at",{ascending:false}),
+    db.from("fd_apparatus").select("id,unit_name,status").eq("department_id",deptId()).order("unit_name"),
+    db.from("fd_apparatus_checks").select("apparatus_id,overall_status,created_at").eq("department_id",deptId()).order("created_at",{ascending:false}).limit(150),
+    db.from("fd_training_records").select("course_name,expires_on,user_id").eq("department_id",deptId()).not("expires_on","is",null).order("expires_on").limit(250),
+    db.from("fd_department_events").select("title,event_date,event_time").eq("department_id",deptId()).gte("event_date",localToday).order("event_date").order("event_time").limit(8)
+  ]);
+  [members,openRuns,response,apparatus,checks,training,events].forEach(r=>{if(r.error)throw r.error;});
+  const responseRows=response.data||[];
+  const available=responseRows.filter(r=>r.status==="available").length;
+  const responding=responseRows.filter(r=>r.status==="responding").length;
+  const unavailable=responseRows.filter(r=>r.status==="unavailable").length;
+  const apparatusRows=apparatus.data||[];
+  const latestChecks={};
+  (checks.data||[]).forEach(c=>{if(!latestChecks[c.apparatus_id])latestChecks[c.apparatus_id]=c;});
+  const needsCheck=apparatusRows.filter(a=>!latestChecks[a.id]).length;
+  const attentionChecks=apparatusRows.filter(a=>latestChecks[a.id]&&latestChecks[a.id].overall_status!=="passed").length;
+  const trainingRows=training.data||[];
+  const expired=trainingRows.filter(r=>r.expires_on<localToday).length;
+  const expiring=trainingRows.filter(r=>r.expires_on>=localToday&&r.expires_on<=localHorizon).length;
+  const upcoming=events.data||[];
+  const statusSummary={};
+  apparatusRows.forEach(a=>{const key=(a.status||"Not set").replaceAll("_"," ");statusSummary[key]=(statusSummary[key]||0)+1;});
+  const apparatusStatusText=Object.entries(statusSummary).map(([k,v])=>'<span class="pill">'+escapeHTML(k)+': '+v+'</span>').join(" ")||'<span class="small">No apparatus recorded.</span>';
+  const eventHtml=upcoming.length?upcoming.map(e=>'<div class="cc-item"><div><strong>'+escapeHTML(e.title||"Department event")+'</strong><small>'+escapeHTML(e.event_date)+(e.event_time?' · '+escapeHTML(String(e.event_time).slice(0,5)):"")+'</small></div></div>').join(""):'<p class="small">No upcoming events are scheduled.</p>';
+  const readinessHtml=apparatusRows.length?apparatusRows.map(a=>{
+    const check=latestChecks[a.id];
+    const label=check?(check.overall_status||"Check recorded").replaceAll("_"," "):"No check recorded";
+    const good=check&&check.overall_status==="passed";
+    return '<div class="cc-item"><div><strong>'+escapeHTML(a.unit_name||"Apparatus")+'</strong><small>Fleet status: '+escapeHTML((a.status||"Not set").replaceAll("_"," "))+' · Latest check: '+escapeHTML(label)+(check?' · '+escapeHTML(new Date(check.created_at).toLocaleDateString()):"")+'</small></div><span class="pill '+(good?"good":"bad")+'">'+(good?"Passed":check?"Review":"No check")+'</span></div>';
+  }).join(""):'<p class="small">No apparatus has been added yet.</p>';
+  const trainingHtml=trainingRows.filter(r=>r.expires_on<=localHorizon).slice(0,12).map(r=>{
+    const isExpired=r.expires_on<localToday;
+    return '<div class="cc-item"><div><strong>'+escapeHTML(r.course_name||"Training record")+'</strong><small>Expiration: '+escapeHTML(r.expires_on)+'</small></div><span class="pill '+(isExpired?"bad":"")+'">'+(isExpired?"Expired":"Due soon")+'</span></div>';
+  }).join("")||'<p class="small">No expired or soon-to-expire training records found.</p>';
+  setModuleContent(
+    modulePanel("Department Snapshot",'<div class="cc-grid"><div class="cc-stat"><b>'+Number(members.count||0)+'</b><span>DEPARTMENT MEMBERS</span></div><div class="cc-stat"><b class="'+(openRuns.count?"cc-warn":"cc-good")+'">'+Number(openRuns.count||0)+'</b><span>OPEN INCIDENTS</span></div><div class="cc-stat"><b>'+apparatusRows.length+'</b><span>APPARATUS LISTED</span></div><div class="cc-stat"><b>'+upcoming.length+'</b><span>UPCOMING EVENTS</span></div></div><button class="btn secondary cc-refresh" onclick="loadCommandCenter()">↻ Refresh Readiness</button>')+
+    modulePanel("Personnel Response Status",'<div class="cc-grid"><div class="cc-stat"><b class="cc-good">'+available+'</b><span>AVAILABLE</span></div><div class="cc-stat"><b class="cc-warn">'+responding+'</b><span>RESPONDING</span></div><div class="cc-stat"><b class="cc-bad">'+unavailable+'</b><span>UNAVAILABLE</span></div><div class="cc-stat"><b>'+responseRows.length+'</b><span>STATUS ENTRIES</span></div></div><p class="small">These are member-posted response statuses, not a live dispatch or guaranteed staffing count.</p>')+
+    modulePanel("Apparatus Readiness",'<div class="small" style="margin-bottom:10px">Recorded fleet status: '+apparatusStatusText+'</div><div class="cc-grid"><div class="cc-stat"><b class="'+(needsCheck?"cc-warn":"cc-good")+'">'+needsCheck+'</b><span>NO CHECK ON RECORD</span></div><div class="cc-stat"><b class="'+(attentionChecks?"cc-warn":"cc-good")+'">'+attentionChecks+'</b><span>CHECK NOT MARKED PASSED</span></div></div>'+readinessHtml)+
+    modulePanel("Training & Certification Watch",'<div class="cc-grid"><div class="cc-stat"><b class="'+(expired?"cc-bad":"cc-good")+'">'+expired+'</b><span>EXPIRED RECORDS</span></div><div class="cc-stat"><b class="'+(expiring?"cc-warn":"cc-good")+'">'+expiring+'</b><span>EXPIRING IN 30 DAYS</span></div></div>'+trainingHtml)+
+    modulePanel("Upcoming Department Events",eventHtml)+
+    modulePanel("Readiness Notes",'<p class="small">This Command Center summarizes information already entered in FD ON FIRE. It does not verify actual emergency response capability, replace dispatch, or certify that equipment is safe for service. Keep apparatus and personnel status current in their respective modules.</p>')
+  );
+}
+
 // DASHBOARD COUNTS
 
 async function loadDashboardStats(){
@@ -1539,6 +1613,7 @@ async function showModule(name){
     "Firefighter Management":"Restricted personnel management center",
     "Feedback & Support":"Send feedback, review reports, and find troubleshooting help",
     "Settings":"Personal dashboard, department rules, and alert preferences",
+    "Command Center":"Department readiness overview across personnel, apparatus, training, and events",
     "Organization Billing":"Regional organizations, connected departments, and subscriptions",
 
 
@@ -1567,6 +1642,7 @@ async function showModule(name){
     else if(name==="Fire Service News")loadFireServiceNews();
     else if(name==="Department Chat")await loadDepartmentChat();
     else if(name==="Settings")await loadFDSettings();
+    else if(name==="Command Center")await loadCommandCenter();
     else if(name==="Organization Billing")await loadOrganizationBilling();
 
     else if(name==="Apparatus")await loadApparatus();
