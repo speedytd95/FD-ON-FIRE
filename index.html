@@ -1251,8 +1251,8 @@ async function createCommandMaintenance(){
   const description=el("ccMaintDescription")?.value.trim()||"";
   const apparatus_id=el("ccMaintApparatus")?.value||null;
   const priority=el("ccMaintPriority")?.value||"normal";
-  if(title.length<3)return msg("ccMaintMessage","Enter a problem title with at least 3 characters.");
-  if(description.length<10)return msg("ccMaintMessage","Describe the problem in at least 10 characters.");
+  if(title.length<3||title.length>160)return msg("ccMaintMessage","Enter a problem title between 3 and 160 characters.");
+  if(description.length<10||description.length>4000)return msg("ccMaintMessage","Describe the problem in 10 to 4,000 characters.");
   const button=document.querySelector('button[onclick="createCommandMaintenance()"]');
   if(button){button.disabled=true;button.textContent="Submitting...";}
   try{
@@ -1281,8 +1281,8 @@ async function submitCommandCenterProblem(){
   const kind=el("ccProblemType")?.value||"bug";
   const subject="[COMMAND CENTER] "+(el("ccProblemTitle")?.value.trim()||"");
   const details=el("ccProblemDetails")?.value.trim()||"";
-  if(subject.length<18)return msg("ccProblemMessage","Enter a short problem title.");
-  if(details.length<10)return msg("ccProblemMessage","Please describe what happened.");
+  if(subject.length<18||subject.length>120)return msg("ccProblemMessage","Enter a problem title that fits within 120 characters.");
+  if(details.length<10||details.length>3800)return msg("ccProblemMessage","Please describe what happened in 10 to 3,800 characters.");
   const button=document.querySelector('button[onclick="submitCommandCenterProblem()"]');
   if(button){button.disabled=true;button.textContent="Sending...";}
   try{
