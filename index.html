@@ -1404,6 +1404,7 @@ async function showModule(name){
 
   if(!currentUser||!deptId())return;
 
+  if(currentModule==="FD ON FIRE Quiz"&&name!=="FD ON FIRE Quiz"&&academyPracticeRunning)pauseAcademyPracticeTimer();
   currentModule=name;
 
   el("moduleTitle").textContent=name;
@@ -2206,8 +2207,21 @@ let academyQuiz=null;
 let academyQuestionIndex=0;
 let academyAnswers=[];
 let academyAnswered=false;
+let academyPracticeSessionId=null,academyPracticeElapsedMs=0,academyPracticeStartedAt=0,academyPracticeRunning=false,academyPracticeInterval=null,academyPracticeLastSaved=0;
+function academyPracticeSeconds(){return Math.floor((academyPracticeElapsedMs+(academyPracticeRunning?Date.now()-academyPracticeStartedAt:0))/1000);}
+function academyFormatTime(seconds){const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=seconds%60;return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");}
+function updateAcademyTimerDisplay(){const node=el("academyPracticeClock");if(node)node.textContent=academyFormatTime(academyPracticeSeconds());const button=el("academyTimerToggle");if(button)button.textContent=academyPracticeRunning?"Ⅱ PAUSE TIMER":"▶ RESUME TIMER";}
+async function saveAcademyPracticeTime(){if(!academyPracticeSessionId)return;const seconds=academyPracticeSeconds();if(seconds===academyPracticeLastSaved)return;const {error}=await db.from("fd_academy_practice_sessions").update({duration_seconds:seconds,updated_at:new Date().toISOString()}).eq("id",academyPracticeSessionId).eq("user_id",currentUser.id);if(error)throw error;academyPracticeLastSaved=seconds;}
+async function startAcademyPracticeTimer(category){if(academyPracticeInterval)clearInterval(academyPracticeInterval);academyPracticeSessionId=null;academyPracticeElapsedMs=0;academyPracticeStartedAt=Date.now();academyPracticeRunning=false;academyPracticeLastSaved=0;const {data,error}=await db.from("fd_academy_practice_sessions").insert({department_id:deptId(),user_id:currentUser.id,category,duration_seconds:0}).select("id").single();if(error)throw error;academyPracticeSessionId=data.id;academyPracticeRunning=true;academyPracticeInterval=setInterval(()=>{updateAcademyTimerDisplay();if(academyPracticeSeconds()-academyPracticeLastSaved>=10)saveAcademyPracticeTime().catch(err=>console.error("Practice time save failed",err));},1000);updateAcademyTimerDisplay();}
+async function pauseAcademyPracticeTimer(){if(!academyPracticeRunning)return;academyPracticeElapsedMs+=Date.now()-academyPracticeStartedAt;academyPracticeRunning=false;if(academyPracticeInterval)clearInterval(academyPracticeInterval);academyPracticeInterval=null;updateAcademyTimerDisplay();try{await saveAcademyPracticeTime();}catch(error){console.error("Practice time save failed",error);}}
+function resumeAcademyPracticeTimer(){if(academyPracticeRunning||!academyPracticeSessionId)return;academyPracticeStartedAt=Date.now();academyPracticeRunning=true;academyPracticeInterval=setInterval(()=>{updateAcademyTimerDisplay();if(academyPracticeSeconds()-academyPracticeLastSaved>=10)saveAcademyPracticeTime().catch(err=>console.error("Practice time save failed",err));},1000);updateAcademyTimerDisplay();}
+async function toggleAcademyPracticeTimer(){if(academyPracticeRunning)await pauseAcademyPracticeTimer();else resumeAcademyPracticeTimer();renderAcademyQuestion();}
+async function finishAcademyPracticeTimer(){if(academyPracticeRunning){academyPracticeElapsedMs+=Date.now()-academyPracticeStartedAt;academyPracticeRunning=false;}if(academyPracticeInterval)clearInterval(academyPracticeInterval);academyPracticeInterval=null;updateAcademyTimerDisplay();try{await saveAcademyPracticeTime();}catch(error){console.error("Practice time save failed",error);}return academyPracticeSeconds();}
+async function loadAcademyPracticeSummary(){const node=el("academyPracticeSummary");if(!node)return;const {data,error}=await db.from("fd_academy_practice_sessions").select("duration_seconds").eq("user_id",currentUser.id).eq("department_id",deptId());if(error){node.textContent="Practice time summary is temporarily unavailable.";return;}const seconds=(data||[]).reduce((sum,row)=>sum+Number(row.duration_seconds||0),0);node.innerHTML='<div class="quickstats"><div class="stat"><b>'+academyFormatTime(seconds)+'</b><span>TOTAL PRACTICE TIME</span></div><div class="stat"><b>'+(data||[]).length+'</b><span>PRACTICE SESSIONS</span></div></div>';}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&academyPracticeRunning)pauseAcademyPracticeTimer();});
 
 async function generateAcademyQuiz(){
+  if(academyPracticeSessionId)await finishAcademyPracticeTimer();
   const button=el("academyGenerateButton");
   const message=el("academyMessage");
   const area=el("academyQuizArea");
@@ -2230,6 +2244,7 @@ async function generateAcademyQuiz(){
     }).select("id,created_at").single();
     if(saveError)throw saveError;
     academyQuiz={quiz_id:saved.id,title:titles[category]||"FD ON FIRE Quiz",category,difficulty,questions,created_at:saved.created_at};
+    await startAcademyPracticeTimer(category);
     academyQuestionIndex=0;academyAnswers=[];academyAnswered=false;
     if(message){message.className="message success";message.textContent="Your quiz is ready. Questions came from the built-in bank—no AI service is used.";}
     renderAcademyQuestion();
@@ -2255,7 +2270,7 @@ function renderAcademyQuestion(){
   const feedback=academyAnswered
     ? '<div class="notice" style="border-color:'+(selected===q.correct_index?'#45c47a':'#d79b42')+';background:'+(selected===q.correct_index?'#173b2a':'#382b18')+'"><b>'+(selected===q.correct_index?'CORRECT':'NOT QUITE')+'</b><p>'+escapeHTML(q.explanation)+'</p></div>'
     : '<p class="small">Choose the best answer to see the explanation.</p>';
-  area.innerHTML='<div class="record" style="border-color:#a52b34"><div class="rowline"><b>'+escapeHTML(academyQuiz.title||"FD ON FIRE Quiz")+'</b><span class="pill">'+progress+' / '+academyQuiz.questions.length+'</span></div><div style="height:6px;background:#303d49;border-radius:8px;margin:10px 0 16px"><div style="height:6px;width:'+(progress/academyQuiz.questions.length*100)+'%;background:#e3262e;border-radius:8px"></div></div><h3>'+escapeHTML(q.question)+'</h3>'+options+feedback+(academyAnswered?'<button class="btn" onclick="nextAcademyQuestion()">'+(progress===academyQuiz.questions.length?'FINISH QUIZ':'NEXT QUESTION')+'</button>':'')+'</div>';
+  area.innerHTML='<div class="record" style="border-color:#a52b34"><div class="rowline"><b>'+escapeHTML(academyQuiz.title||"FD ON FIRE Quiz")+'</b><span class="pill">'+progress+' / '+academyQuiz.questions.length+'</span></div><div class="rowline" style="margin:12px 0"><div><span class="small">PRACTICE TIMER</span><div id="academyPracticeClock" style="font-size:25px;font-weight:900;font-variant-numeric:tabular-nums">'+academyFormatTime(academyPracticeSeconds())+'</div></div><button id="academyTimerToggle" class="btn secondary" style="width:auto;min-width:145px" onclick="toggleAcademyPracticeTimer()">'+(academyPracticeRunning?'Ⅱ PAUSE TIMER':'▶ RESUME TIMER')+'</button></div><div style="height:6px;background:#303d49;border-radius:8px;margin:10px 0 16px"><div style="height:6px;width:'+(progress/academyQuiz.questions.length*100)+'%;background:#e3262e;border-radius:8px"></div></div><h3>'+escapeHTML(q.question)+'</h3>'+options+feedback+(academyAnswered?'<button class="btn" onclick="nextAcademyQuestion()">'+(progress===academyQuiz.questions.length?'FINISH QUIZ':'NEXT QUESTION')+'</button>':'')+'</div>';
 }
 
 function answerAcademyQuestion(index){
@@ -2268,16 +2283,18 @@ async function nextAcademyQuestion(){
   if(academyQuestionIndex<academyQuiz.questions.length-1){
     academyQuestionIndex++;academyAnswered=false;renderAcademyQuestion();return;
   }
+  const practiceSeconds=await finishAcademyPracticeTimer();
   const score=academyAnswers.reduce((sum,answer,index)=>sum+(answer===academyQuiz.questions[index].correct_index?1:0),0);
   const total=academyQuiz.questions.length;
   const area=el("academyQuizArea");
-  if(area)area.innerHTML='<div class="record"><h2>QUIZ COMPLETE</h2><div class="quickstats"><div class="stat"><b>'+score+'/'+total+'</b><span>YOUR SCORE</span></div><div class="stat"><b>'+Math.round(score/total*100)+'%</b><span>RESULT</span></div><div class="stat"><b>'+(score===total?'PERFECT':score>=4?'GREAT WORK':'KEEP PRACTICING')+'</b><span>PERFORMANCE</span></div></div><p class="small">Review the explanations above by generating another quiz. Keep practicing and follow your department&#39;s training standards.</p><button class="btn" onclick="generateAcademyQuiz()">GENERATE ANOTHER QUIZ</button></div>';
+  if(area)area.innerHTML='<div class="record"><h2>QUIZ COMPLETE</h2><div class="quickstats"><div class="stat"><b>'+score+'/'+total+'</b><span>YOUR SCORE</span></div><div class="stat"><b>'+Math.round(score/total*100)+'%</b><span>RESULT</span></div><div class="stat"><b>'+(score===total?'PERFECT':score>=4?'GREAT WORK':'KEEP PRACTICING')+'</b><span>PERFORMANCE</span></div></div><p class="small">PRACTICE TIME: <b>'+academyFormatTime(practiceSeconds)+'</b></p><p class="small">Review the explanations above by generating another quiz. Keep practicing and follow your department&#39;s training standards.</p><button class="btn" onclick="generateAcademyQuiz()">GENERATE ANOTHER QUIZ</button></div>';
   try{
     const {error}=await db.from("fd_academy_attempts").insert({
       quiz_id:academyQuiz.quiz_id,department_id:deptId(),user_id:currentUser.id,
       score,total,answers:academyAnswers
     });
     if(error)throw error;
+    await loadAcademyPracticeSummary();
   }catch(error){
     const message=el("academyMessage");
     if(message)message.textContent="Quiz completed, but the score could not be saved: "+error.message;
@@ -2290,9 +2307,11 @@ async function loadAcademyModule(){
     ${selectField("academyCategory","TRAINING AREA",'<option value="fire">Firefighter</option><option value="emr">EMR · Emergency Medical Responder</option><option value="emt">EMT · BLS</option>')}
     ${selectField("academyDifficulty","DIFFICULTY",'<option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option>')}
     <button class="btn" id="academyGenerateButton" onclick="generateAcademyQuiz()">⚡ START 10-QUESTION QUIZ</button>
+    <div class="record" style="border-color:#a52b34"><h3>YOUR PRACTICE TIME</h3><div id="academyPracticeSummary" class="small">Loading your practice history...</div><p class="small">Time is saved to your account while a quiz is active. The timer pauses when you leave the app or switch sections.</p></div>
     <p id="academyMessage" class="message"></p><div id="academyQuizArea"></div>
     <p class="small">Training aid only—not a certification or substitute for instructor-led training, medical direction, or current department protocols. EMR and EMT content is educational and must remain within each provider's training and local scope.</p>
   `));
+  await loadAcademyPracticeSummary();
 }
 async function loadTrainingRecords(){
   const [recordsResult,membersResult]=await Promise.all([
