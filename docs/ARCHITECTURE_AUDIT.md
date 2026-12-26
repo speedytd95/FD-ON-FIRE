@@ -175,3 +175,72 @@ For every dashboard entry, document:
 ## 8. Audit status
 
 This is an initial architecture and inventory audit, not a complete dependency proof. The next technical task is a read-only repository-wide reference scan plus database metadata inspection (constraints, policies, triggers, functions, views, and storage). No cleanup migration should be written until those results are documented.
+
+
+## 9. Expanded read-only dependency findings
+
+### Repository inventory
+The current main tree contains:
+- Main department application: index.html.
+- Separate owner portal: owner/index.html and its own service worker/manifest.
+- Equipment module: equipment-compliance.js and equipment-compliance-enhancements.js.
+- Personnel Development module: personnel-development.js.
+- Quiz question bank: academy-question-bank.js.
+- Handbook: handbook.html.
+- Five SQL migration files checked into the repository tree.
+
+The main application directly references these data tables:
+department_members, departments, profiles, fd_incidents, fd_apparatus, fd_response_status, fd_ems_items, fd_ems_usage, fd_chief_notes, fd_member_directory, fd_department_events, fd_department_chat, fd_announcements, fd_apparatus_checks, fd_training_records, fd_maintenance_requests, fd_equipment_assets, fd_equipment_inspections (through the equipment module), fd_department_documents, fd_grant_projects, fd_organizations, fd_organization_members, fd_organization_departments, fd_organization_subscriptions, fd_treasury_entries, fd_feedback, fd_department_access, fd_live_response_locations, fd_academy_quizzes, fd_academy_attempts, and fd_academy_practice_sessions.
+
+The separate owner portal directly references departments, fd_feedback, fd_owner_access_codes, fd_owner_admins, fd_owner_audit_logs, fd_owner_issue_library, and fd_owner_support_sessions. Keep this portal's responsibilities and authorization separate from department-facing modules.
+
+Main application RPC calls include chief handover, department join/chief code, treasurer code, organization creation, owner access-code redemption, and firefighter-management access helpers. These are authorization-sensitive and must not be changed during a UI/module cleanup.
+
+### Migration history mismatch — release blocker
+The connected Supabase project reports 34 applied migration records, including operations, treasury, firefighter-management, events, quiz, owner control center, maintenance, live response location, Stripe webhook tracking, regional incidents, organization subscription enforcement, personnel development, and equipment/compliance migrations.
+
+The current GitHub main tree contains only five SQL migration files. Therefore, the repository's checked-in migration history does not currently provide a complete record of the live database's applied migration history.
+
+This is a major source-control and rollback risk. Before any schema cleanup:
+- Reconcile the full applied migration history with the SQL files in GitHub.
+- Recover or safely reconstruct missing migration source files from authoritative migration history and project state.
+- Do not create a new migration that assumes the repository folder is a complete representation of production.
+- Do not reset, rebase, or merge a Supabase database branch as part of this audit.
+- Do not drop or rename tables until schema state and migration provenance are reconciled.
+
+### Supabase advisory findings
+The Supabase project health checks returned warning-level findings that require review, not blind changes:
+- Leaked-password protection is disabled in Auth.
+- 20 SECURITY DEFINER functions are callable by the authenticated role. Some may be intentionally exposed RPCs; each must be checked for caller authorization, search_path safety, and whether authenticated execution is actually required.
+- 17 tables have multiple permissive RLS policies for the same role/action. PostgreSQL combines permissive policies with OR semantics, so each combination must be reviewed for unintended access widening. Some combinations may be deliberate (for example, requester plus owner access).
+- Three RLS policies have auth-function initialization-plan performance warnings, involving live response locations and maintenance requests.
+
+Do not fix these warnings as part of module deduplication. They require a separate security review and role-by-role tests. In particular, do not revoke RPC execution or alter RLS based only on a linter title.
+
+### Operational database objects
+The connected project has active Edge Functions:
+- fd-billing (JWT verification enabled)
+- fd-stripe-webhook (JWT verification disabled, as expected for a webhook endpoint only if its signature verification is correctly implemented)
+- fd-academy-generate (JWT verification enabled)
+
+The database also has a scheduled 15-minute cleanup job for fd_incidents, and a trigger/function maintaining fd_department_run_totals. The 72-hour incident retention policy is operational behavior, not a duplicate incident module; preserve it unless the product retention policy is deliberately changed.
+
+### Confirmed scope refinements
+- Equipment & Compliance and Command Center both surface maintenance. Treat fd_maintenance_requests as one shared maintenance record source. The Command Center can create a request, but the same request must appear in the Equipment & Compliance maintenance queue; avoid parallel maintenance tables.
+- Equipment module files use fd_equipment_assets, fd_equipment_inspections, fd_department_documents, fd_grant_projects, and fd_maintenance_requests. The enhancements file extends the main module; it is not proven to be a duplicate implementation.
+- Personnel Development uses fd_recruitment_candidates, fd_onboarding_tasks, fd_skill_signoffs, profiles, department_members, and fd_training_records. The last table is shared with Training & Certifications, supporting the proposed split between formal credential records and practical development workflows.
+- Main app calendar code uses fd_department_events. The header calendar is a second UI entry point; keep one event store.
+- Department Messages has separate page functions (loadMessagesPage, publishDailyMessage, deleteMessagePagePost) while Announcements has loadAnnouncements/saveAnnouncement/deleteAnnouncement. The exact message table and recipient model must be inspected before deciding whether any records can be merged. No message data should be moved or deleted in this phase.
+
+## 10. Current audit conclusion
+
+The most important risk is not simply duplicated modules. It is that live database migrations, application code, and module boundaries are not yet represented by one complete source-controlled architecture map.
+
+Priority order:
+1. Reconcile the 34 live migration records against the five SQL migration files in GitHub.
+2. Complete table/function/policy/trigger dependency mapping and determine the actual backing table for Department Messages.
+3. Compare GitHub main with the currently deployed Worker source/version.
+4. Resolve module registry drift in a test-only code change.
+5. Only then consider reversible legacy-table retirement.
+
+No production code, database schema, authentication settings, RLS policies, billing behavior, or user records were changed by this audit.
