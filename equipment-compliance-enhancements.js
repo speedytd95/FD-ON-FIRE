@@ -2,6 +2,7 @@
 (function(){
   const BUCKET = "fd-dept-compliance";
   let editingAssetId = null;
+  let editingGrantId = null;
 
   function byId(id){ return document.getElementById(id); }
   function panelByHeading(text){
@@ -144,6 +145,7 @@
       (window.fdEquipmentCompliance.grants||[]).forEach((g,i)=>{
         const r=records[i];if(!r||r.querySelector(".fdEqGrantActions"))return;
         const wrap=document.createElement("div");wrap.className="fdEqGrantActions rowline";
+        if(isChief())addButton(wrap,"Edit Project",()=>editGrant(g.id));
         addButton(wrap,"Export Word",()=>exportGrant(g.id,"doc"));
         addButton(wrap,"Print / Save PDF",()=>exportGrant(g.id,"print"));
         r.appendChild(wrap);
@@ -183,6 +185,26 @@
       const b=addButton(r,"Open Test Attachment",()=>openStorageFile(x.storage_path));b.classList.add("fdEqOpenInspectionFile");
     });
   }
+  function editGrant(id){
+    if(!isChief())return showError(new Error("Chief-level access is required."));
+    const g=(window.fdEquipmentCompliance.grants||[]).find(x=>x.id===id);if(!g)return;
+    editingGrantId=id;
+    const vals={eqGrantTitle:g.project_title,eqGrantProgram:g.funding_program,eqGrantStatus:g.status,eqGrantDescription:g.project_description,eqGrantNeed:g.statement_of_need,eqGrantImpact:g.community_impact,eqGrantCalls:g.annual_call_volume,eqGrantPopulation:g.population_served,eqGrantArea:g.coverage_area_sq_mi,eqGrantMutualAid:g.mutual_aid_responses,eqGrantVolunteers:g.volunteer_staffing_count,eqGrantBudget:(g.budget_items||[]).map(x=>[x.item,x.quantity,x.unit_cost].join(" | ")).join("\n"),eqGrantAmount:g.requested_amount,eqGrantMatch:g.department_match,eqGrantDeadline:g.application_deadline,eqGrantNotes:g.supporting_notes};
+    Object.entries(vals).forEach(([id,v])=>{const el=byId(id);if(el&&v!==null&&v!==undefined)el.value=v;});
+    const p=panelByHeading("Create Grant Project");const save=p?.querySelector('button[onclick="fdEqSaveGrant()"]');if(save)save.textContent="Update Grant Project";
+    if(p&&!byId("fdEqCancelGrant")){const b=addButton(p,"Cancel Edit",()=>{editingGrantId=null;fdEqRender();});b.id="fdEqCancelGrant";}
+    p?.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  const baseSaveGrant=window.fdEqSaveGrant;
+  if(typeof baseSaveGrant==="function")window.fdEqSaveGrant=async function(){
+    if(!editingGrantId)return baseSaveGrant();
+    if(!isChief())return showError(new Error("Chief-level access is required."));
+    const row={project_title:fieldValue("eqGrantTitle"),funding_program:fieldValue("eqGrantProgram")||null,status:fieldValue("eqGrantStatus"),project_description:fieldValue("eqGrantDescription")||null,statement_of_need:fieldValue("eqGrantNeed")||null,community_impact:fieldValue("eqGrantImpact")||null,requested_amount:Number(fieldValue("eqGrantAmount")||0),department_match:Number(fieldValue("eqGrantMatch")||0),application_deadline:fieldValue("eqGrantDeadline")||null,annual_call_volume:Number(fieldValue("eqGrantCalls")||0),population_served:Number(fieldValue("eqGrantPopulation")||0),coverage_area_sq_mi:Number(fieldValue("eqGrantArea")||0),mutual_aid_responses:Number(fieldValue("eqGrantMutualAid")||0),volunteer_staffing_count:Number(fieldValue("eqGrantVolunteers")||0),budget_items:fieldValue("eqGrantBudget").split("\n").map(line=>line.split("|").map(v=>v.trim())).filter(v=>v[0]).map(v=>({item:v[0],quantity:Number(v[1]||1),unit_cost:Number(v[2]||0)})),supporting_notes:fieldValue("eqGrantNotes")||null};
+    if(!row.project_title)return showError(new Error("Enter a project title."));
+    const {error}=await db.from("fd_grant_projects").update(row).eq("id",editingGrantId).eq("department_id",deptId());
+    if(error)return showError(error);
+    editingGrantId=null;await loadEquipmentComplianceCenter();fdEqActiveTab="grants";fdEqRender();
+  };
   function addGrantMetricsAndLinks(){enhanceGrants();}
   function enhance(){
     if(fdEqActiveTab==="overview")addAlerts();
