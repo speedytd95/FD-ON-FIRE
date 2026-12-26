@@ -161,16 +161,17 @@
         ["Indiana Department of Homeland Security — Current Grants","https://www.in.gov/dhs/grants-management/"],
         ["Indiana Fire & Public Safety Academy — Training Grants","https://www.in.gov/dhs/training/academy-grants/"],
         ["Indiana DNR — Volunteer Fire Assistance / Rural Departments","https://www.in.gov/dnr/forestry/grants-and-help/help-for-rural-fire-departments"],
-        ["FEMA — Assistance to Firefighters Grants (AFG)","https://www.fema.gov/grants/preparedness/firefighters/assistance-firefighters-grant"],
-        ["FEMA — SAFER Grants","https://www.fema.gov/grants/preparedness/firefighters/safer"],
+        ["FEMA — Assistance to Firefighters Grants (AFG)","https://www.fema.gov/grants/preparedness/firefighters/assistance-grants"],
+        ["FEMA — SAFER Grants","https://www.fema.gov/grants/preparedness/firefighters/safer-grants"],
         ["FEMA — Fire Prevention & Safety Grants","https://www.fema.gov/grants/preparedness/firefighters/fire-prevention-safety-grants"],
+        ["FEMA GO — Apply for and manage FEMA grants","https://go.fema.gov/"],
         ["Grants.gov — Search Federal Opportunities","https://www.grants.gov/"]
       ];
       links.forEach(([label,url])=>{const row=document.createElement("p");const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label+" ↗";row.appendChild(a);p.appendChild(row);});
       const checklistTitle=document.createElement("h3");checklistTitle.textContent="Before Submitting a Grant";p.appendChild(checklistTitle);
       const checklist=["Confirm the applicant and department are eligible; verify SAM.gov registration and UEI if required.","Collect current vendor quotes and an itemized budget for every requested item.","Document equipment age, condition, inspection failures, replacement dates and service impact.","Record annual calls, population served, response area, mutual-aid activity and volunteer staffing.","Confirm the required local match, match source, governing-board approval and procurement rules.","Gather support letters, insurance / tax-exempt documents and required training or certification records.","Read the current Notice of Funding Opportunity for deadlines, allowable costs, attachments and reporting rules."];
       const ul=document.createElement("ul");checklist.forEach(item=>{const li=document.createElement("li");li.textContent=item;ul.appendChild(li);});p.appendChild(ul);
-      const vfa=document.createElement("p");vfa.className="small";vfa.textContent="Indiana Volunteer Fire Assistance has historically supported eligible rural / volunteer department safety gear, SCBA, turnout gear, communications, water-handling and training needs. It has specific rural eligibility, a 50% match and excludes items such as truck chassis and EMS supplies; check the current DNR notice before applying.";p.appendChild(vfa);
+      const vfa=document.createElement("p");vfa.className="small";vfa.textContent="Indiana Volunteer Fire Assistance has historically supported eligible rural / volunteer department safety gear, SCBA, turnout gear, communications, water-handling and training needs. The recent program description lists awards up to $5,000 with a 50% match, specific rural eligibility, and exclusions such as truck chassis and EMS supplies; check the current DNR notice before applying.";p.appendChild(vfa);
       root.appendChild(p);
     }
   }
