@@ -244,3 +244,15 @@ Priority order:
 5. Only then consider reversible legacy-table retirement.
 
 No production code, database schema, authentication settings, RLS policies, billing behavior, or user records were changed by this audit.
+
+
+## 11. Verified overlap details from function-level source inspection
+
+- Department Messages is not a separate message database. loadMessagesPage, publishDailyMessage, and deleteMessagePagePost all read/write/delete rows in public.fd_announcements. The Announcements module also reads/writes/deletes public.fd_announcements. The Messages page is therefore a second interface over the same announcement records, with a specialized "Daily Reminder" composer. Safe future cleanup: move the daily-reminder composer/label/expiry workflow into Announcements, then retire only the duplicate page entry point after verifying the user flow. Do not migrate or delete announcement rows.
+- The header calendar popover reads public.fd_department_events. It is a shortcut/view over the Event Calendar's event store, not a second event table. Keep it as a convenient entry point.
+- Command Center reads and updates public.fd_maintenance_requests. Equipment & Compliance also uses public.fd_maintenance_requests. This is a shared record system; preserve one maintenance request table and show the same request in both appropriate views.
+- Personnel Development reads public.fd_training_records for credential context while maintaining its separate candidate, onboarding, and skill-signoff tables. Keep the formal training record as the single credential source.
+- The dashboard Settings list is explicitly a manually maintained array and its labels map. It is incomplete relative to the broader dashboard. Replace with a shared module registry in a later test-only change, not a one-off set of duplicate arrays.
+- The Equipment enhancement file adds behavior around the same four main tables as the primary equipment file (assets, inspections, documents, grants). This is an extension layer, not evidence of duplicate records. Both files must be considered together when mapping the module.
+
+These findings upgrade Department Messages, header Calendar, Command Center maintenance, and shared training data from "suspected overlap" to "confirmed shared-source behavior".
