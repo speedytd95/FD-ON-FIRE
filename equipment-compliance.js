@@ -13,8 +13,8 @@ async function loadEquipmentComplianceCenter(){
  const r=await Promise.all([
   db.from("fd_equipment_assets").select("*").eq("department_id",d).order("name"),
   db.from("fd_equipment_inspections").select("*").eq("department_id",d).order("performed_at",{ascending:false}).limit(150),
-  db.from("fd_department_documents").select("*").eq("department_id",d).order("expires_on"),
-  db.from("fd_grant_projects").select("*").eq("department_id",d).order("created_at",{ascending:false}),
+  isChief()?db.from("fd_department_documents").select("*").eq("department_id",d).order("expires_on"):Promise.resolve({data:[],error:null}),
+  isChief()?db.from("fd_grant_projects").select("*").eq("department_id",d).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   db.from("fd_maintenance_requests").select("id,title,priority,status,due_at").eq("department_id",d).order("created_at",{ascending:false}).limit(100)
  ]);
  for(let i=0;i<4;i++)if(r[i].error)throw r[i].error;
