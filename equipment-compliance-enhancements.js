@@ -3,6 +3,7 @@
   const BUCKET = "fd-dept-compliance";
   let editingAssetId = null;
   let editingGrantId = null;
+  let editingDocumentId = null;
 
   function byId(id){ return document.getElementById(id); }
   function panelByHeading(text){
@@ -169,12 +170,23 @@
       root.appendChild(p);
     }
   }
+  function editDocument(id){
+    if(!isChief())return showError(new Error("Chief-level access is required."));
+    const d=(window.fdEquipmentCompliance.documents||[]).find(x=>x.id===id);if(!d)return;
+    editingDocumentId=id;
+    const vals={eqDocName:d.document_name,eqDocType:d.document_type,eqDocAgency:d.issuing_agency,eqDocNumber:d.reference_number,eqDocIssued:d.issued_on,eqDocExpires:d.expires_on,eqDocRenewal:d.renewal_due_on,eqDocUrl:d.document_url,eqDocNotes:d.notes};
+    Object.entries(vals).forEach(([id,v])=>{const el=byId(id);if(el&&v!==null&&v!==undefined)el.value=v;});
+    const p=byId("eqDocName")?.closest(".panel");const save=p?.querySelector('button[onclick="fdEqSaveDocument()"]');if(save)save.textContent="Update Department Document";
+    if(p&&!byId("fdEqCancelDoc")){const b=addButton(p,"Cancel Edit",()=>{editingDocumentId=null;fdEqRender();});b.id="fdEqCancelDoc";}
+    p?.scrollIntoView({behavior:"smooth",block:"start"});
+  }
   function enhanceDocuments(){
     const p=panelByHeading("Document Register");if(!p)return;
     const docs=window.fdEquipmentCompliance.documents||[];
     p.querySelectorAll(".record").forEach((r,i)=>{
-      const d=docs[i];if(!d||!d.storage_path||r.querySelector(".fdEqOpenDoc"))return;
-      const b=addButton(r,"Open Attached File",()=>openStorageFile(d.storage_path));b.classList.add("fdEqOpenDoc");
+      const d=docs[i];if(!d)return;
+      if(d.storage_path&&!r.querySelector(".fdEqOpenDoc")){const b=addButton(r,"Open Attached File",()=>openStorageFile(d.storage_path));b.classList.add("fdEqOpenDoc");}
+      if(isChief()&&!r.querySelector(".fdEqEditDoc")){const b=addButton(r,"Edit Document",()=>editDocument(d.id));b.classList.add("fdEqEditDoc");}
     });
   }
   function enhanceInspectionHistory(){
@@ -243,6 +255,27 @@
       const {error}=await db.from("fd_department_documents").update({storage_path:path,original_file_name:file.name,mime_type:file.type||null,file_size_bytes:file.size}).eq("id",after.data.id).eq("department_id",deptId());
       if(error)throw error;await loadEquipmentComplianceCenter();fdEqActiveTab="documents";fdEqRender();
     }catch(e){showError(e);}
+  };
+
+  const baseSaveDocumentWithUpload=window.fdEqSaveDocument;
+  if(typeof baseSaveDocumentWithUpload==="function")window.fdEqSaveDocument=async function(){
+    if(!editingDocumentId)return baseSaveDocumentWithUpload();
+    if(!isChief())return showError(new Error("Chief-level access is required."));
+    const id=editingDocumentId,file=byId("eqDocFile")?.files?.[0],old=(window.fdEquipmentCompliance.documents||[]).find(x=>x.id===id);
+    const exp=fieldValue("eqDocExpires");
+    const row={document_name:fieldValue("eqDocName"),document_type:fieldValue("eqDocType"),issuing_agency:fieldValue("eqDocAgency")||null,reference_number:fieldValue("eqDocNumber")||null,issued_on:fieldValue("eqDocIssued")||null,expires_on:exp||null,renewal_due_on:fieldValue("eqDocRenewal")||null,document_url:fieldValue("eqDocUrl")||null,notes:fieldValue("eqDocNotes")||null,status:exp&&new Date(exp+"T00:00:00")<new Date(new Date().toDateString())?"expired":"active"};
+    if(!row.document_name)return showError(new Error("Enter a document name."));
+    const {error}=await db.from("fd_department_documents").update(row).eq("id",id).eq("department_id",deptId());if(error)return showError(error);
+    if(file){
+      try{
+        const path=deptId()+"/documents/"+id+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+        await uploadFile(file,path);
+        const up=await db.from("fd_department_documents").update({storage_path:path,original_file_name:file.name,mime_type:file.type||null,file_size_bytes:file.size}).eq("id",id).eq("department_id",deptId());
+        if(up.error)throw up.error;
+        if(old?.storage_path)await db.storage.from(BUCKET).remove([old.storage_path]);
+      }catch(e){return showError(e);}
+    }
+    editingDocumentId=null;await loadEquipmentComplianceCenter();fdEqActiveTab="documents";fdEqRender();
   };
 
   const baseSaveInspection=window.fdEqSaveInspection;
