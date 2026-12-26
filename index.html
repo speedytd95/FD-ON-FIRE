@@ -735,6 +735,8 @@ hr{border:0;border-top:1px solid #35414c;margin:19px 0}
 
     <button class="tile" onclick="showModule('Department Treasury')"><span class="tileicon"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="12" rx="15" ry="6"/><path d="M9 12v24c0 4 30 4 30 0V12M9 20c0 5 30 5 30 0M9 28c0 5 30 5 30 0M24 17v17M20 22h8"/></svg></span><span><strong>Department Treasury</strong><small>Restricted financial records</small></span></button>
 
+    <button class="tile" onclick="showModule('Equipment & Compliance Center')"><span class="tileicon">⚙</span><span><strong>Equipment & Compliance</strong><small>Inventory · inspections · SCBA · batteries · grant readiness</small></span></button>
+
     <button class="tile" onclick="showModule('Organization Billing')"><span class="tileicon"><svg viewBox="0 0 48 48"><path d="M6 18h36v23H6zM10 18V9h28v9M6 26h36M15 33h8M29 33h5"/></svg></span><span><strong>Organization Billing</strong><small>Connect departments and manage regional subscriptions</small></span></button>
 
     <button id="firefighterManagementTile" class="tile hidden" onclick="showModule('Firefighter Management')"><span class="tileicon"><svg viewBox="0 0 48 48"><circle cx="24" cy="13" r="6"/><path d="M12 39c0-8 5-13 12-13s12 5 12 13zM34 10h9M38.5 5.5v9"/></svg></span><span><strong>Firefighter Management</strong><small>Authorized personnel management</small></span></button>
@@ -1811,6 +1813,7 @@ async function showModule(name){
     "Settings":"Personal dashboard, department rules, and alert preferences",
     "Command Center":"Department readiness overview across personnel, apparatus, training, and events",
     "Operator Manual":"How to use the app, understand each module, and troubleshoot common issues",
+    "Equipment & Compliance Center":"Equipment inventory, testing, inspections, documents, and grant readiness",
     "Organization Billing":"Regional organizations, connected departments, and subscriptions",
 
 
@@ -1842,6 +1845,7 @@ async function showModule(name){
     else if(name==="Settings")await loadFDSettings();
     else if(name==="Command Center")await loadCommandCenter();
     else if(name==="Operator Manual")loadOperatorManual();
+    else if(name==="Equipment & Compliance Center")await loadEquipmentComplianceCenter();
     else if(name==="Organization Billing")await loadOrganizationBilling();
 
     else if(name==="Apparatus")await loadApparatus();
@@ -3653,6 +3657,7 @@ db.auth.onAuthStateChange((event,session)=>{
 
 </script>
 <script src="./personnel-development.js"></script>
+<script src="./equipment-compliance.js"></script>
 
 </body>
 
