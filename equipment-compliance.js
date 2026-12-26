@@ -32,7 +32,7 @@ function fdEqRender(){
  const expired=docs.filter(x=>past(x.expires_on));
  const tabs=[["overview","Overview"],["assets","Inventory"],["checks","Inspections & SCBA"],["documents","Documents"],["grants","Grant Readiness"]];
  let h='<div class="panel"><div class="eyebrow">Department readiness</div><h2>Equipment & Compliance Center</h2><p class="small">Inventory, inspection dates, SCBA checks, batteries, documents, maintenance and grant planning.</p><div class="quickstats"><div class="stat"><b>'+a.length+'</b><span>ASSETS</span></div><div class="stat"><b>'+(overdue.length+expired.length)+'</b><span>OVERDUE</span></div><div class="stat"><b>'+gr.length+'</b><span>GRANT PROJECTS</span></div></div></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0">';
- tabs.forEach(t=>h+='<button class="btn '+(fdEqActiveTab===t[0]?'':'secondary')+'" style="margin:0" onclick="fdEqTab(\''+t[0]+'\')">'+t[1]+'</button>');
+ tabs.forEach(t=>h+='<button class="btn '+(fdEqActiveTab===t[0]?'':'secondary')+'" style="margin:0" onclick="fdEqTab(&#39;'+t[0]+'&#39;)">'+t[1]+'</button>');
  h+='</div>';
  if(fdEqActiveTab==="overview"){
   h+='<div class="panel"><h2>Readiness Snapshot</h2><div class="quickstats"><div class="stat"><b>'+overdue.length+'</b><span>OVERDUE TESTS</span></div><div class="stat"><b>'+low.length+'</b><span>LOW INVENTORY</span></div><div class="stat"><b>'+bad.length+'</b><span>REPAIR / OOS</span></div></div><p class="small">Expired documents: '+expired.length+' · Assets due within 30 days: '+a.filter(x=>soon(x.next_inspection_due)||soon(x.expiration_date)).length+'</p></div>';
@@ -80,7 +80,7 @@ function fdEqRender(){
  setModuleContent(h);
 }
 function fdEqAssetList(list){
- if(!list.length)return '<div class="panel"><h2>Equipment Inventory</h2>'+noRecords("No equipment entered yet. Add the department's first asset.")+'</div>';
+ if(!list.length)return '<div class="panel"><h2>Equipment Inventory</h2>'+noRecords("No equipment entered yet. Add the department&#39;s first asset.")+'</div>';
  return '<div class="panel"><h2>Equipment Inventory ('+list.length+')</h2>'+list.map(x=>'<div class="record"><div class="rowline"><h3>'+escapeHTML(x.name)+'</h3><span class="pill '+(["poor","out_of_service"].includes(x.condition_status)?"bad":"good")+'">'+escapeHTML(x.condition_status.replaceAll("_"," "))+'</span></div><p>'+escapeHTML(x.category)+' · Tag: '+escapeHTML(x.asset_tag||"Not assigned")+' · Serial: '+escapeHTML(x.serial_number||"Not recorded")+'</p><p>Qty: '+Number(x.quantity||0)+' · Minimum: '+Number(x.minimum_quantity||0)+' · Location: '+escapeHTML(x.location||"Not recorded")+'</p><p>Inspection due: '+fdEqDate(x.next_inspection_due)+' · Expiration: '+fdEqDate(x.expiration_date)+'</p><p>Replacement estimate: '+fdEqMoney(x.replacement_cost||x.unit_cost)+'</p>'+(x.notes?'<p>'+escapeHTML(x.notes)+'</p>':'')+'</div>').join("")+'</div>';
 }
 async function fdEqSaveAsset(){
