@@ -76,7 +76,7 @@
   async function retireAsset(id){
     if(!isChief())return showError(new Error("Chief-level access is required."));
     if(!confirm("Retire this inventory record? Its inspection history will remain."))return;
-    const {error}=await db.from("fd_equipment_assets").update({record_status:"retired",condition_status:"retired"}).eq("id",id).eq("department_id",deptId());
+    const {error}=await db.from("fd_equipment_assets").update({record_status:"retired"}).eq("id",id).eq("department_id",deptId());
     if(error)return showError(error);
     await loadEquipmentComplianceCenter();fdEqActiveTab="assets";fdEqRender();
   }
